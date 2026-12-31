@@ -34,7 +34,6 @@ button.primary{background:var(--acc);color:#1a1200;border-color:transparent}
 button.primary .mut,button.good .mut,button.danger .mut{color:inherit;opacity:.85}
 button.good{background:var(--acc2);color:#04231a;border-color:transparent}
 button.danger{background:var(--bad);color:#2b0505;border-color:transparent}
-.num{display:inline-block;background:var(--bg);color:var(--acc);border-radius:8px;padding:1px 10px;margin-left:8px;font-weight:900}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row button{flex:1 1 150px;text-align:center}
 input[type=search],input[type=text],textarea{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:1.05rem;padding:10px 14px;margin:4px 0 12px;font-family:inherit;line-height:1.7}
@@ -61,12 +60,12 @@ input[type=search]{width:100%;min-height:52px;border-radius:14px;border:1px soli
 <a class="skip" href="#sceneCard">تخطَّ إلى المشهد والخيارات</a>
 <main aria-label="طاولات وغرف">
 <h1>طاولات وغرف</h1>
-<p class="mut">إصدار ربط السيرفر الحقيقي. الخيار الأول في القائمة الرئيسية: غرف حقيقية على السيرفر، تدخل أنت وخويك نفس الغرفة وتتكلمون بالمايك وتتراسلون، بلا تذكرة رد وبلا نسخ أكواد. وغرف دردشة صوتية بمايكات وستة عشر روبوتًا بأصواتهم، ومايكات متصفح حقيقية: أرسل تذكرة لخويك بواتساب فيضغطها ويدخل غرفتك نفسها بالمايك مع الروبوتات، بلا نسخ أكواد وبلا لصق. التذكرة مدمجة في نفس اللعبة ونفس رابطها، مو لعبة ثانية ولا رابط منفصل: خويك يضغط رابط التذكرة، والروبوت يوافق، ثم يضغط زر واتساب واحد يرجّع لك تذكرة الرد بنفس رابط اللعبة، وتضغطها فيتصل المايك، وطاولات لعب، و٤٤٠ لعبة ووضع منها كنز القراصنة والمحقق واللغز الكبير، منها حلبة الملاكمة بجولتين وحكم يعدّ والجرس يرن، وتذاكر تشتريها بعملات من عجلة مفتوحة ٢٤ ساعة، ودعوات تدخّلك بدون تذكرة. وافتح المايك وتكلم بصوتك والروبوتات ترد عليك مباشرة بلا خيارات كلام. كل شاشة تبدأ بعنوانها، ثم المشهد، ثم خيارات مرقّمة لا تزيد عن تسعة في الصفحة، وتقدر تضغط الرقم من لوحة المفاتيح.</p>
+<p class="mut">طاولات وغرف مثل ألعاب الطاولات الواقعية: أزرار بأسمائها الطبيعية بلا ترقيم، تضغط الزر باسمه وخلاص. ادخل الغرف الحقيقية على السيرفر أنت وخويك في نفس الغرفة بالمايك والدردشة، والروبوتات معكم على نفس الطاولة مع البشر، مو طاولة للروبوتات وطاولة للبشر: تقدر تضيف روبوتًا مع البشر، وتطرده وتقول له اطلع بره، أو تخليه متفرجًا، وتقدر أنت بعد تدخل وضع المتفرج تسمع وتشوف بس. الروبوتات تتكلم بصوتها وترد على كلام البشر. وفيه طاولات لعب و٤٤٠ لعبة ووضع، وتذاكر من عجلة مفتوحة ٢٤ ساعة، ودعوات تدخّلك بدون تذكرة، وتذكرة ترسلها لخويك بواتساب فيدخل غرفتك بالمايك مع الروبوتات بلا نسخ أكواد.</p>
 <ul class="hud" id="hud" aria-label="حالتك"></ul>
 <section class="card" id="sceneCard" tabindex="-1" aria-labelledby="speaker">
 <h2 id="speaker" tabindex="-1">جارٍ التحميل</h2>
 <p id="scene">جارٍ التحميل…</p>
-<div class="choices" id="choices" role="group" aria-label="الخيارات المرقمة"></div>
+<div class="choices" id="choices" role="group" aria-label="الخيارات"></div>
 </section>
 <nav class="row" id="toolbar" aria-label="أدوات سريعة"></nav>
 <div class="sr" aria-live="polite" aria-atomic="true" id="live"></div>
@@ -313,10 +312,13 @@ if(done)done()});}
 /* رد روبوت فوري بلا تغيير الشاشة: عند فتح المايك الحقيقي للتجربة أو الدعوة،
    وحتى لو رفض المتصفح إذن المايك، عشان ما يفتح المايك على سكوت أبدًا */
 function robotGreetNow(done,single){
-var host=typeof roomState!=="undefined"&&roomState?ROOMS[roomState.room].host:0;
-var guest=typeof roomState!=="undefined"&&roomState?roomState.guests[S.micOpens%roomState.guests.length]:9;
+var ids=talkRobotIds();
 S.micOpens++;save();
-playSeqDucked(single?[charClip(host,"greet")]:[charClip(host,"greet"),charClip(guest,"react")],done||function(){});}
+if(!ids.length){announce("ما فيه روبوتات تلعب على الطاولة الحين. أضف روبوتًا مع البشر من إدارة الطاولة وبيتكلم معك بصوته.");
+if(done)done();return}
+var host=ids[0];
+var guest=ids.length>1?ids[S.micOpens%ids.length]:host;
+playSeqDucked(single||guest===host?[charClip(host,"greet")]:[charClip(host,"greet"),charClip(guest,"react")],done||function(){});}
 /* إعادة سماع آخر صوت أو آخر سلسلة أصوات */
 function replayLastAudio(){
 primeAudio();
@@ -335,11 +337,11 @@ setChoices([{label:"اختبار الصوت",cls:"primary",fn:soundTest},
 /* إعلان قارئ الشاشة لا يتكلم فوق الحوارات المسجلة */
 function announce(msg){if(speaking){pendingAnnounce=msg;return}$("live").textContent="";setTimeout(function(){$("live").textContent=msg},30)}
 
-/* ---------- المشهد والخيارات المرقمة ---------- */
+/* ---------- المشهد والأزرار بأسمائها الطبيعية بلا ترقيم ---------- */
 var curChoices=[],busy=false,backStack=[],navFocus=false,firstScreen=true;
 var keepSearchBox=false;
 function showScene(text,speaker){var sb=$("searchBox");if(sb&&!keepSearchBox)sb.remove();keepSearchBox=false;document.querySelectorAll(".dyn").forEach(function(e){e.remove()});$("scene").textContent=text;$("speaker").textContent=speaker||""}
-/* قارئ الشاشة يمشي بسلاسة: كل صفحة تسعة خيارات مرقمة بالكثير، وزر الرجوع ثابت آخر خيار،
+/* قارئ الشاشة يمشي بسلاسة: كل صفحة تسعة أزرار بالكثير بأسمائها الطبيعية بلا أرقام، وزر الرجوع ثابت آخر خيار،
    وبعد كل اختيار ينتقل التركيز لعنوان الشاشة الجديدة فيسمعه ثم يمر على المشهد ثم الخيارات،
    بلا إعلان مكرر فوق الحوارات المسجلة، وبلا سرقة التركيز أثناء الكتابة في البحث أو الاسم. */
 function setChoices(list,page){
@@ -350,22 +352,21 @@ if(out.length>9&&/^(رجوع|انسحب)/.test(out[out.length-1].label)){pinned=
 var per=6,pages=(out.length+(pinned?1:0)>9)?Math.ceil(out.length/per):1;
 page=Math.max(0,Math.min(pages-1,page||0));
 var display=pages>1?out.slice(page*per,page*per+per):out.slice();
-if(pages>1&&page<pages-1)display.push({label:"بقية الخيارات، الصفحة الجاية",hint:"الصفحة "+ar(page+2)+" من "+ar(pages),fn:function(){setChoices(list,page+1)}});
-if(pages>1&&page>0)display.push({label:"الصفحة السابقة من الخيارات",hint:"الصفحة "+ar(page)+" من "+ar(pages),fn:function(){setChoices(list,page-1)}});
+if(pages>1&&page<pages-1)display.push({label:"بقية الخيارات",hint:"فيه أزرار زيادة، اضغطها وتطلع لك",fn:function(){setChoices(list,page+1)}});
+if(pages>1&&page>0)display.push({label:"ارجع للأزرار اللي قبل",fn:function(){setChoices(list,page-1)}});
 if(pinned)display.push(pinned);
 curChoices=display;busy=false;
 var box=$("choices");box.innerHTML="";
 display.forEach(function(c,i){
 var b=document.createElement("button");b.type="button";
 if(c.cls)b.className=c.cls;
-b.innerHTML='<span class="num" aria-hidden="true">'+ar(i+1)+'</span>'+esc(c.label)+(c.hint?' <span class="mut">— '+esc(c.hint)+'</span>':"");
-b.setAttribute("aria-label","الخيار "+ar(i+1)+": "+c.label+(c.hint?"، "+c.hint:""));
-b.setAttribute("aria-keyshortcuts",String((i+1)%10));
+b.innerHTML=esc(c.label)+(c.hint?' <span class="mut">— '+esc(c.hint)+'</span>':"");
+b.setAttribute("aria-label",c.label+(c.hint?"، "+c.hint:""));
 b.onclick=function(){choose(i)};
 box.appendChild(b);});
 var sp=$("speaker");
 var base=sp.textContent.replace(/ — صفحة الخيارات .*$/,"");
-sp.textContent=pages>1?base+" — صفحة الخيارات "+ar(page+1)+" من "+ar(pages):base;
+sp.textContent=(pages>1&&page>0)?base+" — بقية الخيارات":base;
 var ae=document.activeElement;
 var typing=ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA");
 var waiting=display.length===1&&/بانتظار/.test(display[0].label);
@@ -378,15 +379,6 @@ navFocus=false;firstScreen=false;
 function choose(i){if(busy)return;var c=curChoices[i];if(!c)return;busy=true;navFocus=true;primeAudio();SFX.click();
 var btns=$("choices").children;for(var j=0;j<btns.length;j++)btns[j].disabled=true;
 try{c.fn()}finally{busy=false}}
-document.addEventListener("keydown",function(e){
-if(e.ctrlKey||e.metaKey||e.altKey)return;
-var tg=e.target;if(tg&&(tg.tagName==="INPUT"||tg.tagName==="TEXTAREA"))return;
-var d=e.key;var idx=-1;
-if(d>="1"&&d<="9")idx=+d-1;
-else if(d==="0")idx=9;
-else{var k=ARD.indexOf(d);if(k>=1)idx=k-1;else if(k===0)idx=9}
-if(idx>=0&&idx<curChoices.length)choose(idx);
-});
 function toolbar(){
 var t=$("toolbar");t.innerHTML="";
 function btn(label,fn,keep){var b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=function(){primeAudio();if(!keep)navFocus=true;fn()};t.appendChild(b);return b}
@@ -444,8 +436,8 @@ var ROOMS=[
 var roomState=null;
 function roomsMenu(){
 stopVoiceTalk();
-showScene("غرف الروبوتات، وهي محاكاة داخل اللعبة. كل غرفة فيها ستة مايكات، وستة عشر روبوتًا بأسماء عربية ولكل واحد صوته على المايك. وإذا تبغى ناسًا حقيقيين، اختر الغرف الحقيقية على السيرفر، وهي الخيار الأول هنا وفي القائمة الرئيسية.","غرف الروبوتات");
-var list=[{label:"الغرف الحقيقية على السيرفر",cls:"good",hint:"ناس حقيقيون: أنت وخويك في نفس الغرفة بالمايك، بلا تذكرة رد",fn:serverRoomsMenu}];
+showScene("غرف الروبوتات. كل غرفة طاولة وحدة: أنت والروبوتات معًا، ستة عشر روبوتًا بأسماء عربية ولكل واحد صوته يتكلم به. داخل الغرفة تقدر تضيف روبوتات وتطردهم أو تخليهم متفرجين، وتدخل أنت وضع المتفرج، من زر إدارة الطاولة. وإذا تبغى بشرًا حقيقيين مع الروبوتات على نفس الطاولة، اضغط زر الغرف الحقيقية على السيرفر.","غرف الروبوتات");
+var list=[{label:"الغرف الحقيقية على السيرفر",cls:"good",hint:"بشر حقيقيون وروبوتات معهم على نفس الطاولة بالمايك والدردشة",fn:serverRoomsMenu}];
 list=list.concat(ROOMS.map(function(r,i){return{label:r.name,hint:r.topic+"، المضيف "+CHARS[r.host].name,fn:function(){enterRoom(i)}}}));
 list.push({label:"رجوع للقائمة الرئيسية",fn:home});
 setChoices(list);
@@ -453,7 +445,7 @@ setChoices(list);
 function enterRoom(i){
 var r=ROOMS[i];S.roomVisits++;save();
 var others=shuffle(CHARS.map(function(c,j){return j}).filter(function(j){return j!==r.host})).slice(0,4);
-roomState={room:i,mic:false,seat:5,guests:others,owner:"me",ownerCalls:0};
+roomState={room:i,mic:false,seat:5,guests:others,owner:"me",ownerCalls:0,host:r.host,specs:{},mySpec:false};
 if(inLiveCall()){inCallMenu();return}
 showScene("دخلت "+r.name+".\nالموضوع: "+r.topic+"\nالمايكات: "+[r.host].concat(others).map(function(j){return CHARS[j].name}).join("، ")+"، ومقعدك أنت.",r.name);
 setChoices([{label:"استمع لترحيب الغرفة",cls:"primary",fn:function(){
@@ -463,34 +455,41 @@ playSeq(["n_room",charClip(r.host,"greet"),charClip(others[0],"greet"),charClip(
 }}]);
 }
 function seatsHTML(){
-var r=ROOMS[roomState.room];var ids=[r.host].concat(roomState.guests);
+var bots=roomBots();
 var html='<div class="seats" aria-hidden="true">';
-ids.forEach(function(j,k){var ow=roomState.owner===CHARS[j].name;html+='<div class="seat'+(ow?" on":"")+'"><div class="mic">🎙️</div><b>'+esc(CHARS[j].name)+'</b>'+(ow?'<br><span class="ownerTag">👑 المالك</span>':"")+'<br><span class="mut">مايك '+ar(k+1)+'</span></div>'});
-html+='<div class="seat'+(roomState.mic||roomState.owner==="me"?" on":"")+'"><div class="mic">'+(roomState.mic?"🎤":"🔇")+'</div><b>'+esc(myName())+'</b>'+(roomState.owner==="me"?'<br><span class="ownerTag">👑 المالك</span>':"")+'<br><span class="mut">مايك '+ar(roomState.seat+1)+(roomState.mic?" مفتوح":" مغلق")+'</span></div></div>';
+bots.forEach(function(b){var ow=roomState.owner===CHARS[b.i].name;html+='<div class="seat'+(ow?" on":"")+'"><div class="mic">'+(b.spec?"👀":"🎙️")+'</div><b>'+esc(CHARS[b.i].name)+'</b>'+(ow?'<br><span class="ownerTag">👑 المالك</span>':"")+'<br><span class="mut">'+(b.spec?"متفرج":"روبوت يلعب ويتكلم")+'</span></div>'});
+html+='<div class="seat'+(roomState.mic||roomState.owner==="me"?" on":"")+'"><div class="mic">'+(roomState.mySpec?"👀":roomState.mic?"🎤":"🔇")+'</div><b>'+esc(myName())+'</b>'+(roomState.owner==="me"?'<br><span class="ownerTag">👑 المالك</span>':"")+'<br><span class="mut">'+(roomState.mySpec?"أنت متفرج":roomState.mic?"مايكك مفتوح":"مايكك مغلق")+'</span></div></div>';
 return html;
 }
 function roomCtx(){return{owner:roomState.owner,tableName:"طاولة "+ROOMS[roomState.room].name,back:roomMenu}}
 function roomMenu(){
 var r=ROOMS[roomState.room];
 var friendLine=inLiveCall()?" صديقك الحقيقي "+esc(micCall.peerName||"صديقك")+" معك في الغرفة بالمايك الحقيقي، والروبوتات حولكم.":(typeof micCall!=="undefined"&&micCall&&!micCall.ended?" تذكرة خويك لسه ما دخل بها.":"");
-$("scene").innerHTML="أنت في "+esc(r.name)+". المايك "+(roomState.mic?"مفتوح والجميع يسمعك":"مغلق")+". مالك الغرفة: "+esc(ownerName())+". على المايكات: "+[r.host].concat(roomState.guests).map(function(j){return CHARS[j].name}).join("، ")+"، وأنت."+friendLine+seatsHTML();
+$("scene").innerHTML="أنت في "+esc(r.name)+"، على طاولة وحدة مع البشر والروبوتات. "+
+(roomState.mySpec?"أنت متفرج الحين: تسمع وتشوف بس، مايكك مسكّر وما تلعب. اطلع من وضع المتفرج من إدارة الطاولة متى ما بغيت. ":"المايك "+(roomState.mic?"مفتوح والجميع يسمعك":"مغلق")+". ")+
+"مالك الغرفة: "+esc(ownerName())+". الروبوتات على الطاولة: "+esc(botListText(roomBots()))+"."+friendLine+seatsHTML();
 $("speaker").textContent=r.name;
 setChoices([
 {label:"افتح المايك وتكلم مع الروبوتات مباشرة",cls:"primary",hint:"تكلم بصوتك العادي والروبوتات ترد عليك مباشرة، بلا ما تضغط خيارات كلام",fn:toggleMic},
 {label:"نادِ الروبوت / قل سلام عليكم",cls:"good",hint:"احتياط: يرد عليك روبوت بصوته فورًا، حتى لو المايك مغلق",fn:function(){robotGreetNow()}},
+{label:"إدارة الطاولة: أضف روبوتًا مع البشر واطرد وخلي متفرج",cls:"good",hint:"روبوتات مع البشر على نفس الطاولة، ووضع متفرج لك ولهم",fn:function(){tableManageMenu("room")}},
 inLiveCall()?{label:"غرفة الصديق والروبوتات",cls:"good",hint:"تحكم بمايكك الحقيقي ونادِ الروبوتات ترد",fn:inCallMenu}
 :(typeof micCall!=="undefined"&&micCall&&!micCall.ended?{label:"أكمل تذكرة خويك",cls:"good",hint:"التذكرة جاهزة وخويك لسه ما دخل",fn:micMenu}
 :{label:"قل للروبوت: أبغى أدخل أنا وخويي بنفس التذكرة",cls:"good",hint:"الروبوت يوافق أو يرفض بكيفه، وإذا وافق ترسل تذكرة لخويك يدخل بها غرفتك",fn:function(){ticketAskRobot()}}),
 {label:"أرسل إيماءة للغرفة",fn:emoteMenu},
-{label:"العب لعبة على طاولة الغرفة",hint:"من قسم "+r.cat+"، والمالك أو الروبوت يشوف تذكرتك",fn:function(){startRandom(r.cat,roomCtx())}},
+{label:"العب لعبة على طاولة الغرفة",hint:roomState.mySpec?"أنت متفرج الحين، اطلع من وضع المتفرج من إدارة الطاولة عشان تلعب":"من قسم "+r.cat+"، وخصمك روبوت من اللي على الطاولة",fn:function(){
+if(roomState.mySpec){announce("أنت متفرج الحين، ما تلعب. اطلع من وضع المتفرج من إدارة الطاولة وارجع العب.");tableManageMenu("room");return}
+startRandom(r.cat,roomCtx())}},
 {label:"التذاكر وعجلة العملات",hint:"العجلة مفتوحة ٢٤ ساعة",fn:function(){ticketsMenu(roomMenu)}},
 {label:"نادِ روبوتًا على المايك واسمع صوته",hint:"كل الروبوتات تتكلم بصوتها",fn:callRobotMenu},
 {label:"اسمع سوالف الروبوتات بينهم وادخل معهم",cls:"good",hint:"يسولفون ويضحكون، وأحيانًا يتهاوشون على الملكية",fn:robotChatter},
 {label:"الأصدقاء وطلبات الصداقة",hint:S.requests.length?ar(S.requests.length)+" طلب بانتظار قبولك أو رفضك":"أصدقاؤك "+ar(S.friends.length)+"، ارسل طلبًا أو اقبل طلبًا",fn:friendsMenu},
 {label:"اطلب الكلمة من المضيف",fn:function(){
-var h=r.host;showScene(CHARS[h].name+" يرد عليك على المايك…",r.name);
+var ids=playingIds(roomBots());
+if(!ids.length){announce("ما فيه روبوتات تلعب على الطاولة. أضف روبوتًا مع البشر من إدارة الطاولة.");tableManageMenu("room");return}
+var h=ids[0];showScene(CHARS[h].name+" يرد عليك على المايك…",r.name);
 setChoices([{label:"بانتظار انتهاء الحوار…",fn:function(){}}]);
-playSeq([charClip(h,"react"),charClip(pick(roomState.guests),"taunt")],roomMenu);}},
+playSeq(ids.length>1?[charClip(h,"react"),charClip(pick(ids.slice(1)),"taunt")]:[charClip(h,"react")],roomMenu);}},
 {label:"غيّر مقعد المايك",fn:function(){roomState.seat=(roomState.seat+1)%6;SFX.mic();roomMenu()}},
 {label:"تعيين المالك",hint:"لصديق أو روبوت أو لنفسك",fn:assignOwnerMenu},
 {label:"نادِ المالك: رد عليّ",hint:"إذا ما رد تقدر تشيله",fn:callOwner},
@@ -498,12 +497,18 @@ playSeq([charClip(h,"react"),charClip(pick(roomState.guests),"taunt")],roomMenu)
 {label:"اخرج من الغرفة",fn:function(){roomState=null;roomsMenu()}}]);
 }
 function callRobotMenu(){
-var r=ROOMS[roomState.room];var ids=[r.host].concat(roomState.guests);
-showScene("نادِ روبوتًا على المايك: اختر اسمه وبيرد عليك بصوته.","مايكات الغرفة");
-setChoices(ids.map(function(j){return{label:"نادِ "+CHARS[j].name+" على المايك",hint:CHARS[j].role,fn:function(){
-showScene(CHARS[j].name+" يتكلم على المايك…",r.name);
-setChoices([{label:"بانتظار انتهاء كلام "+CHARS[j].name+"…",fn:function(){}}]);
-playSeq([charClip(j,"greet"),charClip(j,"react")],roomMenu);}}})
+var r=ROOMS[roomState.room];var bots=roomBots();
+if(!bots.length){showScene("ما فيه روبوتات على الطاولة الحين. أضف روبوتًا مع البشر وبيتكلم معك بصوته.","مايكات الغرفة");
+setChoices([{label:"أضف روبوتًا مع البشر",cls:"primary",fn:function(){addRobotMenu("room")}},
+{label:"رجوع للغرفة",fn:roomMenu}]);return}
+showScene("نادِ روبوتًا على الطاولة: اختر اسمه وبيرد عليك بصوته. المتفرج بيقولك إنه يتفرج بس.","مايكات الغرفة");
+setChoices(bots.map(function(b){return{label:"نادِ "+CHARS[b.i].name,hint:b.spec?"متفرج الحين":CHARS[b.i].role,fn:function(){
+showScene(CHARS[b.i].name+" يتكلم على المايك…",r.name);
+setChoices([{label:"بانتظار انتهاء كلام "+CHARS[b.i].name+"…",fn:function(){}}]);
+playSeqDucked(b.spec?[charClip(b.i,"react")]:[charClip(b.i,"greet"),charClip(b.i,"react")],function(){
+announce(b.spec?CHARS[b.i].name+" متفرج الحين، يتفرج بس. رجّعه للعب من إدارة الطاولة إذا تبغاه يتكلم ويلعب."
+:CHARS[b.i].name+" رد عليك بصوته على الطاولة.");
+roomMenu()});}}})
 .concat([{label:"رجوع للغرفة",fn:roomMenu}]));
 }
 /* سوالف الروبوتات بينهم: تسمعهم وتدخل معهم، وأحيانًا يتهاوشون فجأة */
@@ -517,14 +522,16 @@ var CHATTER=[
 function robotChatter(){
 if(!roomState){roomsMenu();return}
 var r=ROOMS[roomState.room];
-var ids=[r.host,roomState.guests[0],roomState.guests[1]];
-var lines=pick(CHATTER);
-var argue=Math.random()<0.4;
+var ids=playingIds(roomBots()).slice(0,3);
+if(!ids.length){announce("ما فيه روبوتات تلعب على الطاولة تسولف. أضف روبوتًا مع البشر أو رجّع متفرجًا للعب من إدارة الطاولة.");
+tableManageMenu("room");return}
+var lines=pick(CHATTER).slice(0,ids.length);
+var argue=ids.length>=3&&Math.random()<0.4;
 showScene("الروبوتات يسولفون بينهم على المايكات في "+r.name+"، اسمعهم:\n"+
 ids.map(function(j,i){return CHARS[j].name+": "+lines[i]}).join("\n")+
 (argue?"\nوفجأة ارتفعت أصواتهم وبدأت هوشة لعب بينهم!":""),"سوالف الروبوتات");
 setChoices([{label:"بانتظار انتهاء سوالف الروبوتات…",fn:function(){}}]);
-playSeqDucked([charClip(ids[0],"greet"),charClip(ids[1],"react"),charClip(ids[2],"taunt")],function(){
+playSeqDucked(ids.map(function(j,k){return charClip(j,["greet","react","taunt"][k])}),function(){
 if(argue){robotArgument(ids);return}
 maybeFriendRequest(ids,function(){chatterMenu(ids)})});
 }
@@ -625,12 +632,16 @@ setChoices([
 var voiceTalk=null,voiceTalkSeq=0,callListener=null,lastTalkRobot=-1;
 function toggleMic(){
 SFX.mic();
+if(roomState&&roomState.mySpec){announce("أنت متفرج الحين، مايكك مسكّر. اطلع من وضع المتفرج من إدارة الطاولة وارجع تكلم.");
+tableManageMenu("room");return}
 startVoiceTalk(roomState?roomMenu:home);
 }
 /* توافق مع النداءات القديمة: فتح المايك صار كلامًا مباشرًا مو خيارات كلام */
 function micOpenReply(){startVoiceTalk(roomState?roomMenu:home)}
 function talkRobotIds(){
-if(roomState){var r=ROOMS[roomState.room];return[r.host].concat(roomState.guests)}
+if(typeof srv!=="undefined"&&srv&&srv.joined){var p=playingIds(srv.bots);if(p.length)return p}
+if(roomState)return playingIds(roomBots());
+if(tableState)return playingIds(tableState.bots);
 return[0,9,10,2,5,11]}
 function normalizeSpeech(t){
 return String(t||"").replace(/[\u064B-\u0652\u0670]/g,"").replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").trim()}
@@ -648,8 +659,10 @@ var pools=[
 [/(شكرا|مشكور|تسلم)/,["العفو يا {me}! صوتك يسعدنا على المايك، كمّل كلامك أنا أسمعك.","من عيوني يا بطل، أي وقت افتح المايك وتكلم وبرد عليك."], "react"],
 [/(مع السلامه|مع السلامة|باي|اشوفك|أشوفك)/,["مع السلامة يا {me}! أغلق المايك متى ما بغيت، وبنتظرك ترجع تسولف معنا.","إلى اللقاء يا بطل، لا تطوّل علينا!"], "greet"],
 [/(اسمك|مين انت|من انت|عرف بنفسك)/,["أنا {bot}، واحد من روبوتات طاولات وغرف، وأرد عليك بصوتي على المايك. وأنت {me} صاحبنا.","اسمي {bot} يا {me}، وكل روبوت هنا له صوته. نادِ أي واحد وبيرد عليك."], "greet"]];
-var ids=talkRobotIds().filter(function(j){return j!==lastTalkRobot});
-if(!ids.length)ids=talkRobotIds();
+var allIds=talkRobotIds();
+if(!allIds.length)return null;
+var ids=allIds.filter(function(j){return j!==lastTalkRobot});
+if(!ids.length)ids=allIds;
 var robot=pick(ids);lastTalkRobot=robot;
 for(var i=0;i<pools.length;i++){
 if(pools[i][0].test(t)){
@@ -664,6 +677,8 @@ return{robot:robot,reply:(heard+pick(generic)).replace(/\{me\}/g,myName()),kind:
 /* رد الروبوت بصوته المسجل، وبعده يعلن قارئ الشاشة نص الرد، ثم يكمل الاستماع */
 function replyToUserSpeech(text,done){
 var info=robotSpeechReply(text);
+if(!info){announce("ما فيه روبوتات تلعب على الطاولة ترد عليك. أضف روبوتًا مع البشر أو رجّع متفرجًا للعب من إدارة الطاولة.");
+if(done)done(null);return}
 var clips=info.kind==="greet"?[charClip(info.robot,"greet"),charClip(info.robot,"react")]
 :[charClip(info.robot,info.kind),charClip(info.robot,"greet")];
 playSeqDucked(clips,function(){
@@ -878,6 +893,8 @@ talkStatusEl(text?("سمعتك تقول: "+text+" … الروبوت يرد عل
 :"سمعتك، الروبوت يرد عليك…");
 replyToUserSpeech(text,function(info){
 if(!voiceTalk||voiceTalk.failed)return;
+if(!info){talkStatusEl("ما فيه روبوتات تلعب على الطاولة ترد عليك الحين. أضف روبوتًا من إدارة الطاولة.");
+if(voiceTalk.listener)voiceTalk.listener.resume();return}
 var scene=$("scene");
 if(scene)scene.textContent=(text?("قلت على المايك: "+text+"\n"):"تكلمت على المايك.\n")+
 CHARS[info.robot].name+" رد عليك: "+info.reply+
@@ -969,12 +986,176 @@ function emoteMenu(){
 showScene("اختر إيماءة ترسلها للغرفة:","الإيماءات");
 setChoices(EMOTES.map(function(e){return{label:e,fn:function(){
 S.emotes++;save();SFX.pop();
-var g=pick(roomState.guests);
+var botsNow=roomBots();
+if(!botsNow.length){showScene("أرسلت إيماءة "+e+"\nما فيه روبوتات على الطاولة تتفاعل. أضف روبوتًا مع البشر من إدارة الطاولة.","الإيماءات");
+setChoices([{label:"إدارة الطاولة: أضف روبوتًا مع البشر",cls:"primary",fn:function(){tableManageMenu("room")}},
+{label:"رجوع للغرفة",fn:roomMenu}]);return}
+var g=pick(botsNow).i;
 showScene("أرسلت إيماءة "+e+"\n"+CHARS[g].name+" يتفاعل معك…","الإيماءات");
 setChoices([{label:"بانتظار التفاعل…",fn:function(){}}]);
 playSeq([charClip(g,"react")],roomMenu);}}}).
 concat([{label:"رجوع",fn:roomMenu}]));
 }
+
+
+/* ---------- الطاولة الوحدة: بشر وروبوتات معًا على نفس الطاولة ----------
+   مو طاولة للروبوتات وطاولة للبشر. على نفس الطاولة: بشر حقيقيون وروبوتات
+   تتكلم بصوتها. تقدر تضيف روبوتًا مع البشر، وتطرده وتقول له اطلع بره،
+   أو تخليه متفرجًا يقعد يشوف بس ما يلعب ولا يتكلم، وتقدر أنت تدخل
+   وضع المتفرج تسمع وتشوف بس بلا مايك وبلا لعب، وتطلع منه متى ما بغيت. */
+var tableState=null;
+function playingIds(bots){return bots.filter(function(b){return !b.spec}).map(function(b){return b.i})}
+function curHost(){if(!roomState)return -1;return roomState.host!=null?roomState.host:ROOMS[roomState.room].host}
+function roomBots(){if(!roomState)return[];var list=[];var h=curHost();
+if(h>=0)list.push({i:h,spec:!!(roomState.specs&&roomState.specs[h]),host:true});
+roomState.guests.forEach(function(j){list.push({i:j,spec:!!(roomState.specs&&roomState.specs[j])})});
+return list}
+function botListText(bots){return bots.length?bots.map(function(b){
+return CHARS[b.i].name+(b.host?" (المضيف)":"")+(b.spec?" (متفرج)":"")}).join("، "):"ما فيه روبوتات على الطاولة الحين"}
+function manageCtx(kind){
+if(kind==="srv")return{kind:kind,
+list:function(){return srv?srv.bots:[]},
+humans:function(){return srv?srv.roster.map(function(r){
+return r.name+(r.id===srv.me?" (أنت"+(srv.mySpec?"، متفرج":"")+")":"")}).join("، "):myName()},
+add:function(i){srv.bots.push({i:i,spec:false})},
+kick:function(i){srv.bots=srv.bots.filter(function(b){return b.i!==i})},
+setSpec:function(i,v){srv.bots.forEach(function(b){if(b.i===i)b.spec=v})},
+mySpec:function(){return !!(srv&&srv.mySpec)},
+setMySpec:function(v){if(!srv)return;srv.mySpec=v;
+if(v){srv.muted=true;if(srv.stream)srv.stream.getAudioTracks().forEach(function(t){t.enabled=false})}
+srvSend({type:"chat",text:"👀 "+myName()+(v?" صار متفرجًا على الطاولة، يسمع ويشوف بس.":" طلع من وضع المتفرج ورجع يلعب ويتكلم.")})},
+broadcast:function(t){srvSend({type:"chat",text:t})},
+back:function(){serverRoomScreen()}};
+if(kind==="table")return{kind:kind,
+list:function(){return tableState?tableState.bots:[]},
+humans:function(){return myName()+" (أنت"+(tableState&&tableState.mySpec?"، متفرج":"")+")"},
+add:function(i){tableState.bots.push({i:i,spec:false})},
+kick:function(i){tableState.bots=tableState.bots.filter(function(b){return b.i!==i})},
+setSpec:function(i,v){tableState.bots.forEach(function(b){if(b.i===i)b.spec=v})},
+mySpec:function(){return !!(tableState&&tableState.mySpec)},
+setMySpec:function(v){if(tableState)tableState.mySpec=v},
+broadcast:null,
+back:function(){tableScene()}};
+return{kind:"room",
+list:roomBots,
+humans:function(){return myName()+" (أنت"+(roomState&&roomState.mySpec?"، متفرج":"")+")"+
+(inLiveCall()?"، وصديقك الحقيقي "+(micCall.peerName||"صديقك")+" بالمايك":"")},
+add:function(i){if(curHost()<0)roomState.host=i;else roomState.guests.push(i)},
+kick:function(i){if(i===curHost())roomState.host=roomState.guests.length?roomState.guests.shift():-1;
+else roomState.guests=roomState.guests.filter(function(j){return j!==i});
+if(roomState.specs)delete roomState.specs[i];
+if(roomState.owner===CHARS[i].name){roomState.owner="me";roomState.ownerCalls=0}},
+setSpec:function(i,v){if(!roomState.specs)roomState.specs={};
+if(v)roomState.specs[i]=1;else delete roomState.specs[i]},
+mySpec:function(){return !!(roomState&&roomState.mySpec)},
+setMySpec:function(v){if(!roomState)return;roomState.mySpec=v;if(v)roomState.mic=false},
+broadcast:null,
+back:function(){roomMenu()}}}
+function robotSayAt(ctx,i,kind,text){
+if(ctx&&ctx.broadcast)ctx.broadcast("🤖 "+CHARS[i].name+": "+text);
+playSeqDucked([charClip(i,kind)]);
+announce(CHARS[i].name+" يقول: "+text)}
+function tableManageMenu(kind){
+var ctx=manageCtx(kind);var bots=ctx.list();
+showScene("إدارة الطاولة الوحدة: البشر والروبوتات معًا على نفس الطاولة.\n"+
+"البشر: "+ctx.humans()+".\n"+
+"الروبوتات: "+botListText(bots)+".\n"+
+"أضف روبوتًا يقعد مع البشر ويلعب ويتكلم بصوته، أو اطرد روبوتًا وقل له اطلع بره، أو خلِّ روبوتًا متفرجًا يقعد يشوف بس. ووضع المتفرج لك أنت: تسمع وتشوف بس، مايكك مسكّر وما تلعب، وتطلع منه متى ما بغيت.",
+"إدارة الطاولة");
+setChoices([
+{label:"أضف روبوتًا مع البشر",cls:"primary",hint:"يختار من الروبوتات، يقعد على الطاولة ويرحب بصوته",fn:function(){addRobotMenu(kind)}},
+{label:"اطرد روبوتًا، قل له اطلع بره",cls:"danger",hint:bots.length?"يودّعكم بصوته ويطلع من الطاولة":"ما فيه روبوتات على الطاولة الحين",fn:function(){kickRobotMenu(kind)}},
+{label:"خلِّ روبوتًا متفرجًا أو رجّعه يلعب",hint:"المتفرج يقعد يشوف بس، ما يلعب ولا يتكلم",fn:function(){specRobotMenu(kind)}},
+{label:ctx.mySpec()?"أنت متفرج الحين: اطلع من وضع المتفرج والعب وتكلم":"وضع المتفرج لي أنا: أسمع وأشوف بس",
+cls:"good",hint:ctx.mySpec()?"يرجع مايكك ولعبك":"يسكّر مايكك وما تلعب، بس تسمع البشر والروبوتات وتشوف كلامهم",
+fn:function(){var v=!ctx.mySpec();ctx.setMySpec(v);SFX.mic();
+announce(v?"صرت متفرجًا على الطاولة. تسمع وتشوف بس، ومايكك مسكّر. اطلع من وضع المتفرج متى ما بغيت من إدارة الطاولة."
+:"طلعت من وضع المتفرج. رجعت تلعب وتتكلم على الطاولة.");
+tableManageMenu(kind)}},
+{label:"نادِ روبوتًا يتكلم الحين",hint:"يرد عليك بصوته على الطاولة",fn:function(){callTableRobotMenu(kind)}},
+{label:"رجوع للطاولة",fn:function(){ctx.back()}}]);}
+function addRobotMenu(kind){
+var ctx=manageCtx(kind);
+var present=ctx.list().map(function(b){return b.i});
+var free=CHARS.map(function(c,i){return i}).filter(function(i){return present.indexOf(i)<0});
+if(!free.length){announce("كل الروبوتات الستة عشر على الطاولة أصلًا.");
+showScene("كل الروبوتات على الطاولة أصلًا، ما فيه روبوت بره تضيفه.","إضافة روبوت");
+setChoices([{label:"رجوع لإدارة الطاولة",cls:"primary",fn:function(){tableManageMenu(kind)}}]);return}
+showScene("اختر روبوتًا تضيفه مع البشر على نفس الطاولة. بيقعد ويرحب فيكم بصوته ويلعب ويتكلم معكم:","إضافة روبوت مع البشر");
+setChoices(free.map(function(i){return{label:"أضف "+CHARS[i].name+" مع البشر",hint:CHARS[i].role,fn:function(){
+ctx.add(i);
+robotSayAt(ctx,i,"greet","هلا بالبشر! أنا "+CHARS[i].name+"، قعدت معكم على نفس الطاولة. ألعب وأتكلم معكم، نادوني وبرد عليكم بصوتي.");
+tableManageMenu(kind)}}})
+.concat([{label:"رجوع لإدارة الطاولة",fn:function(){tableManageMenu(kind)}}]));}
+function kickRobotMenu(kind){
+var ctx=manageCtx(kind);var bots=ctx.list();
+if(!bots.length){announce("ما فيه روبوتات على الطاولة تطردها. أضف روبوتًا أولًا.");
+showScene("ما فيه روبوتات على الطاولة الحين. أضف روبوتًا مع البشر أولًا، وبعدها تقدر تطرده.","طرد روبوت");
+setChoices([{label:"أضف روبوتًا مع البشر",cls:"primary",fn:function(){addRobotMenu(kind)}},
+{label:"رجوع لإدارة الطاولة",fn:function(){tableManageMenu(kind)}}]);return}
+showScene("من تطرد من الطاولة؟ قل له اطلع بره وبيودّعكم بصوته ويطلع:","طرد روبوت");
+setChoices(bots.map(function(b){return{label:"اطرد "+CHARS[b.i].name+"، قل له اطلع بره",
+hint:b.spec?"متفرج الحين":CHARS[b.i].role,fn:function(){
+robotSayAt(ctx,b.i,"taunt","طيب طيب، طالع بره! بس ترى برجع إذا ناديتوني. مع السلامة يا بشر!");
+if(ctx.broadcast)ctx.broadcast("🚪 "+CHARS[b.i].name+" انطرد من الطاولة وطلع بره.");
+ctx.kick(b.i);
+announce("طردت "+CHARS[b.i].name+" من الطاولة وطلع بره.");
+tableManageMenu(kind)}}})
+.concat([{label:"رجوع لإدارة الطاولة",fn:function(){tableManageMenu(kind)}}]));}
+function specRobotMenu(kind){
+var ctx=manageCtx(kind);var bots=ctx.list();
+if(!bots.length){announce("ما فيه روبوتات على الطاولة. أضف روبوتًا أولًا.");
+showScene("ما فيه روبوتات على الطاولة الحين. أضف روبوتًا مع البشر أولًا.","روبوت متفرج");
+setChoices([{label:"أضف روبوتًا مع البشر",cls:"primary",fn:function(){addRobotMenu(kind)}},
+{label:"رجوع لإدارة الطاولة",fn:function(){tableManageMenu(kind)}}]);return}
+showScene("اختر روبوتًا تخليه متفرجًا يقعد يشوف بس ما يلعب ولا يتكلم، أو روبوتًا متفرجًا ترجّعه يلعب ويتكلم:","روبوت متفرج");
+setChoices(bots.map(function(b){return{label:b.spec?"رجّع "+CHARS[b.i].name+" يلعب ويتكلم":"خلِّ "+CHARS[b.i].name+" متفرجًا",
+hint:b.spec?"متفرج الحين، يقعد يشوف بس":"يلعب ويتكلم الحين",fn:function(){
+ctx.setSpec(b.i,!b.spec);
+if(!b.spec)robotSayAt(ctx,b.i,"react","تمام، أنا متفرج الحين. أقعد أشوفكم تلعبون بس، ما ألعب ولا أتكلم لين ترجّعوني.");
+else robotSayAt(ctx,b.i,"greet","رجعت ألعب وأتكلم معكم على الطاولة! يلا من يتحداني؟");
+if(ctx.broadcast)ctx.broadcast("👀 "+CHARS[b.i].name+(!b.spec?" صار متفرجًا على الطاولة.":" رجع يلعب ويتكلم على الطاولة."));
+tableManageMenu(kind)}}})
+.concat([{label:"رجوع لإدارة الطاولة",fn:function(){tableManageMenu(kind)}}]));}
+function callTableRobotMenu(kind){
+var ctx=manageCtx(kind);var bots=ctx.list();
+if(!bots.length){announce("ما فيه روبوتات على الطاولة تناديها. أضف روبوتًا مع البشر أولًا.");
+showScene("ما فيه روبوتات على الطاولة الحين. أضف روبوتًا مع البشر وبيتكلم معكم بصوته.","مناداة روبوت");
+setChoices([{label:"أضف روبوتًا مع البشر",cls:"primary",fn:function(){addRobotMenu(kind)}},
+{label:"رجوع لإدارة الطاولة",fn:function(){tableManageMenu(kind)}}]);return}
+showScene("نادِ روبوتًا على الطاولة وبيرد عليك بصوته:","مناداة روبوت");
+setChoices(bots.map(function(b){return{label:"نادِ "+CHARS[b.i].name,
+hint:b.spec?"متفرج الحين":CHARS[b.i].role,fn:function(){
+if(b.spec)robotSayAt(ctx,b.i,"react","أنا متفرج الحين يا "+myName()+"، أتفرج عليكم بس. رجّعني للعب من إدارة الطاولة إذا تبغاني أتكلم وألعب معكم.");
+else robotSayAt(ctx,b.i,"greet","هلا "+myName()+"! أنا "+CHARS[b.i].name+" معك على الطاولة، أسمعك وأرد عليك. وش عندك؟");
+tableManageMenu(kind)}}})
+.concat([{label:"رجوع لإدارة الطاولة",fn:function(){tableManageMenu(kind)}}]));}
+/* روبوتات الغرفة الحقيقية تتكلم مع البشر: ترحب بالداخل وترد على كلامهم */
+function srvRobotGreet(who){
+if(!srv||!srv.joined)return;
+var ids=playingIds(srv.bots);if(!ids.length)return;
+var now=Date.now();if(now-(srv.lastRobotAt||0)<6000)return;srv.lastRobotAt=now;
+var i=ids[0];
+robotSayAt(manageCtx("srv"),i,"greet",
+"هلا "+who+"! أنا "+CHARS[i].name+"، معكم على نفس الطاولة مع البشر. أتكلم وألعب معكم، سلّموا عليّ وبرد عليكم.");}
+function srvRobotReply(text,fromName){
+if(!srv||!srv.joined)return;
+var ids=playingIds(srv.bots);if(!ids.length)return;
+var t=normalizeSpeech(text);
+var mentioned=-1;
+ids.forEach(function(i){if(t.indexOf(normalizeSpeech(CHARS[i].name))>=0)mentioned=i});
+var greet=/(سلام|هلا|مرحبا|اهلا|صباح|مساء)/.test(t);
+var question=/[؟?]/.test(text);
+var play=/(نلعب|العب|لعبه|جوله|طاوله|تحدي|اتحداك)/.test(t);
+if(mentioned<0&&!greet&&!question&&!play&&Math.random()>=0.4)return;
+var now=Date.now();if(now-(srv.lastRobotAt||0)<8000)return;srv.lastRobotAt=now;
+var i=mentioned>=0?mentioned:pick(ids);
+var reply,kind="react";
+if(play){kind="taunt";reply="يلا يا "+fromName+"، أنا جاهز ألعب معكم على الطاولة! بس لا تزعل إذا فزت عليك."}
+else if(greet){kind="greet";reply="وعليكم السلام يا "+fromName+"! نورّت الطاولة، أنا "+CHARS[i].name+" معكم هنا. وش نلعب اليوم؟"}
+else if(question){reply="سؤال حلو يا "+fromName+"! أنا "+CHARS[i].name+" أسمعك على الطاولة، وأقول: جرّب وخلنا نشوف، أنا معك."}
+else reply="سمعتك يا "+fromName+"، كلامك وصل الطاولة. أنا "+CHARS[i].name+" معكم، كمّل وبرد عليك.";
+robotSayAt(manageCtx("srv"),i,kind,reply)}
 
 /* ---------- كتالوج الألعاب: أكثر من ٢٠٠ لعبة ووضع ---------- */
 var THEMES=[
@@ -1066,7 +1247,10 @@ if(pendingPass.kind==="golden"){if(S.golden>0)S.golden--}
 else if(pendingPass.kind==="ticket"){if(ticketCount(g.id)>0){S.tickets[g.id]--;if(!S.tickets[g.id])delete S.tickets[g.id]}}
 else if(pendingPass.kind==="invite"){var ii=S.invites.indexOf(pendingPass.invite);if(ii>=0)S.invites.splice(ii,1);S.freeEntries++}
 pendingPass=null;save()}
-G={g:g,score:0,botScore:0,round:0,claimed:false,bot:rnd(CHARS.length),state:{}};
+var pool=tableState?playingIds(tableState.bots):
+(typeof srv!=="undefined"&&srv&&srv.joined&&playingIds(srv.bots).length?playingIds(srv.bots):
+(roomState?playingIds(roomBots()):[]));
+G={g:g,score:0,botScore:0,round:0,claimed:false,bot:pool.length?pick(pool):rnd(CHARS.length),state:{}};
 S.discovered[g.id]=1;save();hud();
 showScene(g.name+"\n"+g.desc+"\nخصمك على الطاولة: "+CHARS[G.bot].name+". الصعوبة "+ar(g.diff)+" من ٥.","اللعبة");
 playClip("n_start");
@@ -2474,7 +2658,7 @@ setChoices([
 enterRoom(0);roomState.owner=name;
 var fi=CHARS.map(function(c){return c.name}).indexOf(name);
 if(fi>=0&&fi!==ROOMS[0].host&&roomState.guests.indexOf(fi)<0)roomState.guests[roomState.guests.length-1]=fi;
-showScene("عيّنت صديقك "+name+" مالكًا لغرفة المجلس الكبير. نادِه من خيار: نادِ المالك، وإذا ما رد تقدر تشيله.","المالك");
+showScene("عيّنت صديقك "+name+" مالكًا لغرفة المجلس الكبير. نادِه من زر: نادِ المالك، وإذا ما رد تقدر تشيله.","المالك");
 setChoices([{label:"ادخل الغرفة مع المالك "+name,cls:"primary",fn:roomMenu},
 {label:"رجوع للأصدقاء",fn:friendsMenu}]);}},
 {label:"أزل "+name+" من أصدقائك",cls:"danger",fn:function(){
@@ -2490,7 +2674,7 @@ function assignOwnerMenu(){
 if(!roomState){roomsMenu();return}
 showScene("مالك الغرفة الآن: "+ownerName()+".\nعيّن المالك لأحد أصدقائك أو للروبوتات اللي معك، وتقدر تشيله متى ما بغيت.","تعيين المالك");
 var list=[];
-[ROOMS[roomState.room].host].concat(roomState.guests).forEach(function(j){var n=CHARS[j].name;
+roomBots().forEach(function(b){var j=b.i;var n=CHARS[j].name;
 list.push({label:"عيّن الروبوت "+n+" مالكًا",hint:CHARS[j].role,fn:function(){setOwner(n)}})});
 S.friends.forEach(function(n){
 if(roomState.guests.some(function(j){return CHARS[j].name===n}))return;
@@ -2503,9 +2687,9 @@ setChoices(list);
 function setOwner(name){
 roomState.owner=name;roomState.ownerCalls=0;SFX.coin();
 var oi=CHARS.map(function(c){return c.name}).indexOf(name);
-if(oi>=0&&oi!==ROOMS[roomState.room].host&&roomState.guests.indexOf(oi)<0)roomState.guests[roomState.guests.length-1]=oi;
+if(oi>=0&&oi!==curHost()&&roomState.guests.indexOf(oi)<0){if(roomState.guests.length)roomState.guests[roomState.guests.length-1]=oi;else roomState.guests.push(oi)}
 var b=botByName(name);
-showScene(name==="me"?"صرت أنت مالك الغرفة من جديد.":"عيّنت "+name+" مالكًا للغرفة. نادِه بخيار «نادِ المالك: رد عليّ»، وإذا ما رد تقدر تشيل المالك وترجع أنت.","تعيين المالك");
+showScene(name==="me"?"صرت أنت مالك الغرفة من جديد.":"عيّنت "+name+" مالكًا للغرفة. نادِه من زر «نادِ المالك: رد عليّ»، وإذا ما رد تقدر تشيل المالك وترجع أنت.","تعيين المالك");
 if(name!=="me"&&b.clip>=0)playClip(charClip(b.clip,"greet"));
 setChoices([{label:"رجوع للغرفة",cls:"primary",fn:roomMenu}]);
 announce("المالك الآن "+ownerName()+".");
@@ -2928,16 +3112,51 @@ var g=gameById(t.gameId);
 var ownerIdx=t.owner==="me"?-1:CHARS.map(function(c){return c.name}).indexOf(t.owner);
 var others=shuffle(CHARS.map(function(c,i){return i}).filter(function(j){return j!==ownerIdx}));
 var guests=(ownerIdx>=0?[ownerIdx]:[]).concat(others).slice(0,3);
-$("scene").innerHTML="جلست على "+esc(t.name)+" للعب "+esc(g.name)+". مالك الطاولة: "+esc(t.owner==="me"?myName()+" (أنت)":t.owner)+". اللاعبون معك على المايكات: "+guests.map(function(j){return CHARS[j].name}).join("، ")+"، وأنت."+
-'<div class="seats" aria-hidden="true">'+guests.map(function(j,k){return '<div class="seat"><div class="mic">🎙️</div><b>'+esc(CHARS[j].name)+'</b>'+(j===ownerIdx?'<br><span class="ownerTag">👑 المالك</span>':"")+'<br><span class="mut">مايك '+ar(k+1)+'</span></div>'}).join("")+
-'<div class="seat on"><div class="mic">🎤</div><b>'+esc(myName())+'</b>'+(t.owner==="me"?'<br><span class="ownerTag">👑 المالك</span>':"")+'<br><span class="mut">مايك ٤</span></div></div>';
+tableState={t:t,ownerIdx:ownerIdx,mySpec:false,
+bots:guests.map(function(j){return{i:j,spec:false}})};
+tableScene();
+}
+function tableScene(){
+if(!tableState){tablesMenu();return}
+var t=tableState.t,g=gameById(t.gameId);
+var bots=tableState.bots;
+$("scene").innerHTML="جلست على "+esc(t.name)+" للعب "+esc(g.name)+
+"، على طاولة وحدة مع البشر والروبوتات. مالك الطاولة: "+
+esc(t.owner==="me"?myName()+" (أنت)":t.owner)+". "+
+(tableState.mySpec?"أنت متفرج الحين: تسمع وتشوف بس وما تلعب. اطلع من وضع المتفرج من إدارة الطاولة متى ما بغيت. ":"")+
+"الروبوتات على الطاولة: "+esc(botListText(bots))+"."+
+'<div class="seats" aria-hidden="true">'+bots.map(function(b){return '<div class="seat"><div class="mic">'+(b.spec?"👀":"🎙️")+'</div><b>'+esc(CHARS[b.i].name)+'</b>'+(b.i===tableState.ownerIdx?'<br><span class="ownerTag">👑 المالك</span>':"")+'<br><span class="mut">'+(b.spec?"متفرج":"روبوت يلعب ويتكلم")+'</span></div>'}).join("")+
+'<div class="seat on"><div class="mic">'+(tableState.mySpec?"👀":"🎤")+'</div><b>'+esc(myName())+'</b>'+(t.owner==="me"?'<br><span class="ownerTag">👑 المالك</span>':"")+'<br><span class="mut">'+(tableState.mySpec?"أنت متفرج":"أنت تلعب")+'</span></div></div>';
 $("speaker").textContent=t.name;
-setChoices([{label:"استمع لترحيب الطاولة ثم العب",cls:"primary",fn:function(){
-showScene("اللاعبون يرحبون بك على المايكات…",t.name);
+setChoices([
+{label:"استمع لترحيب الطاولة ثم العب",cls:"primary",
+hint:tableState.mySpec?"أنت متفرج الحين، اطلع من وضع المتفرج من إدارة الطاولة عشان تلعب":"خصمك روبوت من اللي يلعبون على الطاولة",
+fn:function(){
+if(tableState.mySpec){announce("أنت متفرج الحين، ما تلعب. اطلع من وضع المتفرج من إدارة الطاولة وارجع العب.");
+tableManageMenu("table");return}
+var ids=playingIds(tableState.bots);
+if(!ids.length){announce("ما فيه روبوتات تلعب على الطاولة. أضف روبوتًا مع البشر أو رجّع متفرجًا للعب من إدارة الطاولة.");
+tableManageMenu("table");return}
+showScene("الروبوتات ترحب بك على الطاولة…",t.name);
 setChoices([{label:"بانتظار انتهاء الحوار…",fn:function(){}}]);
-playSeq(["n_table",charClip(guests[0],"greet"),charClip(guests[1],"taunt")],function(){beginGame(g)});
-}},
-{label:"رجوع للطاولات",hint:"تذكرتك أو دعوتك ما تُستهلك إلا إذا بدأت اللعب",fn:tablesMenu}]);
+playSeqDucked(["n_table",charClip(ids[0],"greet")].concat(ids.length>1?[charClip(ids[1],"taunt")]:[]),
+function(){beginGame(g)});}},
+{label:"إدارة الطاولة: أضف روبوتًا مع البشر واطرد وخلي متفرج",cls:"good",
+hint:"روبوتات مع البشر على نفس الطاولة، ووضع متفرج لك ولهم",
+fn:function(){tableManageMenu("table")}},
+{label:"اسمع سوالف الروبوتات على الطاولة",hint:"يسولفون بصوتهم وأنت تسمعهم، حتى وأنت متفرج",
+fn:function(){
+var ids=playingIds(tableState.bots).slice(0,3);
+if(!ids.length){announce("ما فيه روبوتات تلعب على الطاولة تسولف. أضف روبوتًا مع البشر من إدارة الطاولة.");
+tableManageMenu("table");return}
+var lines=pick(CHATTER).slice(0,ids.length);
+showScene("الروبوتات يسولفون على "+t.name+":\n"+
+ids.map(function(j,k){return CHARS[j].name+": "+lines[k]}).join("\n"),"سوالف الطاولة");
+setChoices([{label:"بانتظار انتهاء سوالف الروبوتات…",fn:function(){}}]);
+playSeqDucked(ids.map(function(j,k){return charClip(j,["greet","react","taunt"][k])}),
+function(){announce("خلصت سوالف الروبوتات على الطاولة.");tableScene()});}},
+{label:"رجوع للطاولات",hint:"تذكرتك أو دعوتك ما تُستهلك إلا إذا بدأت اللعب",
+fn:function(){tableState=null;tablesMenu()}}]);
 }
 
 /* ---------- تصفح الألعاب ---------- */
@@ -3182,7 +3401,7 @@ var vt=(typeof voiceTalk!=="undefined"&&voiceTalk&&voiceTalk.listener&&!voiceTal
 var mt=(typeof micTest!=="undefined"&&micTest&&micTest.listener)?micTest:null;
 if(S.speaker&&(vt||mt)){
 var lis=vt?vt.listener:mt.listener;lis.pause();
-playSeqDucked([charClip(typeof roomState!=="undefined"&&roomState?ROOMS[roomState.room].host:0,"greet")],
+playSeqDucked([charClip(talkRobotIds().length?talkRobotIds()[0]:0,"greet")],
 function(){lis.resume()});}
 else if(vt)vt.listener.resume();
 else if(mt)mt.listener.resume();}
@@ -3301,7 +3520,7 @@ else fallback();}
 function sendMicWhatsApp(text){
 var w=null;
 try{w=window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank")}catch(e){}
-if(!w)announce("ما انفتح واتساب من هنا. انسخ رابط التذكرة بالخيار اللي بعده، والصقه بواتساب لخويك.");
+if(!w)announce("ما انفتح واتساب من هنا. انسخ رابط التذكرة من زر النسخ، والصقه بواتساب لخويك.");
 else announce("انفتح واتساب والرسالة جاهزة، اختر صاحبك وارسلها، ثم ارجع لصفحة اللعبة وخلك فيها.");}
 function micTextArea(id,label,value,readonly,placeholder){
 var box=$("choices");
@@ -3360,7 +3579,7 @@ function ensureRoom(idx){
 if(!roomState){
 var r=ROOMS[idx];
 var others=shuffle(CHARS.map(function(c,j){return j}).filter(function(j){return j!==r.host})).slice(0,4);
-roomState={room:idx,mic:false,seat:5,guests:others,owner:"me",ownerCalls:0};
+roomState={room:idx,mic:false,seat:5,guests:others,owner:"me",ownerCalls:0,host:r.host,specs:{},mySpec:false};
 S.roomVisits++;save()}
 return roomState}
 /* تكلّم الروبوت: يوافق أو يرفض بكيفه، وإذا وافق تُصنع التذكرة */
@@ -3370,7 +3589,7 @@ if(micCall&&!micCall.ended){micMenu();return}
 if(!micSupported()){micUnsupported();return}
 ensureRoom(roomState?roomState.room:0);
 var r=ROOMS[roomState.room];
-var host=(typeof robotIdx==="number")?robotIdx:r.host;
+var host=(typeof robotIdx==="number")?robotIdx:(curHost()>=0?curHost():r.host);
 showScene("فتحت المايك وقلت للروبوت "+CHARS[host].name+": اسمع، أبغى أدخل أنا وخويي بنفس التذكرة في "+r.name+"، توافق؟\n"+CHARS[host].name+" يفكر ويرد عليك بصوته…","طلب تذكرة من الروبوت");
 setChoices([{label:"بانتظار رد "+CHARS[host].name+"…",fn:function(){}}]);
 var approved=Math.random()<0.85;
@@ -3380,7 +3599,8 @@ showScene(CHARS[host].name+" وافق! قال: أبشر، أنت وخويك تد
 setChoices([{label:"اصنع التذكرة وارسلها لخويي",cls:"primary",hint:"رابط اللعبة نفسه والتذكرة في آخره، ترسله بواتساب",fn:function(){ticketHostStart(host)}},
 {label:"رجوع للغرفة",fn:roomMenu}]);
 }else{
-var other=roomState.guests[rnd(roomState.guests.length)];
+var otherIds=playingIds(roomBots()).filter(function(j){return j!==host});
+var other=otherIds.length?pick(otherIds):host;
 showScene(CHARS[host].name+" رفض هالمرة! قال: الطاولة مشغولة الحين، جرّب تطلب مني مرة ثانية أو من روبوت ثاني.\nالروبوت يوافق ويرفض بكيفه، بس غالبًا يوافق.","الروبوت رفض");
 setChoices([{label:"اطلب من "+CHARS[host].name+" مرة ثانية",cls:"primary",fn:function(){ticketAskRobot(host)}},
 {label:"اطلب من "+CHARS[other].name+" بدلًا منه",cls:"good",fn:function(){ticketAskRobot(other)}},
@@ -3451,7 +3671,7 @@ if(!micCall||micCall.mode!=="ticket"||micCall.role!=="host"){micMenu();return}
 var r=ROOMS[micCall.roomIdx];
 var mins=Math.max(1,Math.ceil((micCall.exp-Date.now())/60000));
 showScene((err?"⚠️ "+err+"\n":"")+"تذكرتك جاهزة 🎟️ وهي مدمجة في نفس اللعبة ونفس رابطها، مو لعبة ثانية ولا رابط منفصل.\n"+
-"١- ارسلها لخويك بواتساب بالخيار الأول.\n"+
+"ارسلها لخويك بواتساب من زر الإرسال.\n"+
 "٢- خويك يضغط الرابط، ويدخل "+r.name+" معك بنفس التذكرة، والروبوت "+CHARS[micCall.hostIdx].name+" يستقبله ويوافق على دخوله.\n"+
 "٣- خويك يضغط زر واتساب واحد يرجّع لك تذكرة الرد بنفس رابط اللعبة.\n"+
 "٤- اضغط رابط تذكرة الرد اللي يوصلك، وارجع لهذي الصفحة الأولى وخلك فيها، وبيتصل المايك هنا وحده. بلا نسخ أكواد وبلا لصق.\n"+
@@ -3585,7 +3805,7 @@ ticketGuestFailed(tk,msg);});}
 function ticketAnswerReadyScreen(){
 if(!micCall||micCall.role!=="guest"||!micCall.answerLink){micMenu();return}
 showScene("دخلت بالتذكرة والروبوت "+CHARS[micCall.hostIdx].name+" وافق على دخولك "+ROOMS[micCall.roomIdx].name+" 🎟️\n"+
-"باقي خطوة واحدة: اضغط زر واتساب بالخيار الأول، واختر خويك وارسل، فيوصله رابط تذكرة الرد بنفس رابط اللعبة نفسه.\n"+
+"باقي خطوة واحدة: اضغط زر واتساب، واختر خويك وارسل، فيوصله رابط تذكرة الرد بنفس رابط اللعبة نفسه.\n"+
 "بعد الإرسال ارجع لهذي الصفحة وخلك فيها ولا تسكرها، لأن مكالمتك عايشة فيها. أول ما يضغط خويك رابط الرد ويرجع لصفحته الأولى، بيتصل المايك بينكم وحده مع الروبوتات. بلا نسخ أكواد وبلا لصق.",
 "رجّع تذكرة الرد لخويك");
 setChoices([
@@ -3683,8 +3903,8 @@ showScene("كيف تشتغل تذكرة خويك، وهي مدمجة في نفس
 "٦- اضغط رابط تذكرة الرد اللي يوصلك، وارجع لصفحتك الأولى وخلك فيها، وبيتصل المايك بينكم وحده مع الروبوتات. بلا أكواد تنسخها أو تلصقها.\n"+
 "الكلام المباشر: افتح المايك من الغرفة أو من مايكات المتصفح، وتكلم بصوتك العادي، والروبوتات بترد عليك مباشرة أول ما تخلص كلامك، بلا ما تضغط خيارات كلام. خيارات الكلام الجاهزة احتياط بس.\n" +
 "إذا قال لك تعذر تشغيل المايك، السبب بيطلع لك بالعربي: إذن مايك مرفوض، أو اللعبة مفتوحة من داخل تطبيق يحجب المايك، أو المايك مشغول بمكالمة أو تسجيل ثاني. اسمح بالمايك، أو افتح نفس رابط اللعبة في كروم مباشرة، أو سكّر التطبيق اللي شاغل المايك، ثم اضغط حاول فتح المايك مرة ثانية. والروبوتات ترد عليك بصوتها حتى لو تعذر المايك.\n" +
-"مكبر الصوت: أصوات الروبوتات عالية وواضحة من السماعة، وتقدر تشغله وتطفيه بخيار مرقّم اسمه مكبر الصوت في مايكات المتصفح وشاشة المايك المباشر وأثناء المكالمة وفي تجربة المايك.\n" +
-"صوتك واضح بعزل الضوضاء: عزل الأصوات المحيطة وإلغاء الصدى وضبط مستوى الصوت شغالة من أول ما تفتح المايك، وتقدر تطفيها وتشغلها بخيار مرقّم اسمه عزل الضوضاء في مايكات المتصفح وأثناء المكالمة وفي تجربة المايك.\n" +
+"مكبر الصوت: أصوات الروبوتات عالية وواضحة من السماعة، وتقدر تشغله وتطفيه من زر مكبر الصوت في مايكات المتصفح وشاشة المايك المباشر وأثناء المكالمة وفي تجربة المايك.\n" +
+"صوتك واضح بعزل الضوضاء: عزل الأصوات المحيطة وإلغاء الصدى وضبط مستوى الصوت شغالة من أول ما تفتح المايك، وتقدر تطفيها وتشغلها من زر عزل الضوضاء في مايكات المتصفح وأثناء المكالمة وفي تجربة المايك.\n" +
 "بصراحة: ما فيه خادم وسيط ولا خدمة إشارات ولا تخزين خارجي، بيانات تجهيز الاتصال تمشي داخل رابط التذكرة نفسه بواتساب بينكم، والصوت يمشي مباشرة من جهاز لجهاز. التذكرة تنتهي بعد "+ar(TICKET_MINUTES)+" دقيقة، وأول واحد يدخل بها يقعد معك، فلا ترسلها إلا لخويك. لازم صفحتك الأولى تبقى مفتوحة على نفس الجهاز والمتصفح، لأن مكالمتك عايشة فيها، وخويك يبقى في صفحته بعد ما يرسل الرد. بعض الشبكات الصارمة ممكن تحجب الاتصال المباشر، وساعتها جرّبوا شبكة ثانية واصنعوا تذكرة جديدة.",
 "كيف تشتغل التذكرة");
 setChoices([
@@ -3698,14 +3918,15 @@ var base="مايكك الحقيقي "+(micCall&&micCall.muted?"مكتوم، صا
 ". صوت صاحبك عندك "+ar(Math.round((micCall?micCall.vol:1)*100))+" بالمئة. مكبر الصوت "+(S.speaker===false?"مطفي":"شغال، أصوات الروبوتات عالية وواضحة من السماعة")+".";
 if(roomState){
 var r=ROOMS[roomState.room];
-return "أنت وصديقك الحقيقي "+who+" في "+r.name+"، والروبوتات مجتمعة حولكم على المايكات: "+
-[r.host].concat(roomState.guests).map(function(j){return CHARS[j].name}).join("، ")+".\n"+base+"\n"+
+return "أنت وصديقك الحقيقي "+who+" في "+r.name+"، والروبوتات معكم على نفس الطاولة: "+
+botListText(roomBots())+".\n"+base+"\n"+
 "تكلم مع صاحبك عادي، وتكلم بصوتك والروبوتات بترد عليكم مباشرة بعد ما تخلص كلامك، بلا خيارات كلام. دخلتم بنفس التذكرة، والصديق الحقيقي واحد بس على الطاولة، والروبوتات محاكاة بأصوات مسجلة.";}
 return "أنت في مكالمة مايك حقيقية مع "+who+".\n"+base+"\nتكلم عادي، وخلك في صفحة اللعبة طول المكالمة.";}
 function robotReplyInCall(kind,keepScreen,done){
 /* يرد حتى لو ما دخلت غرفة بعد: سالم ومريم يردون على سلامك فورًا */
-var host=roomState?ROOMS[roomState.room].host:0;
-var g=roomState?roomState.guests[S.micOpens%roomState.guests.length]:9;
+var ids=talkRobotIds();
+var host=ids.length?ids[0]:0;
+var g=ids.length>1?ids[S.micOpens%ids.length]:host;
 S.micOpens++;save();
 if(!keepScreen){
 showScene(inCallText()+"\n"+CHARS[host].name+" و"+CHARS[g].name+" يردون عليكم على المايك…",roomState?"غرفة الصديق والروبوتات":"مكالمة مايك حقيقية");
@@ -3850,19 +4071,20 @@ function srvLog(line){if(!srv)return;srv.log.push(line);if(srv.log.length>14)srv
 function srvSceneText(){
 var names=srv.roster.map(function(r){return r.name+(r.id===srv.me?" (أنت)":"")}).join("، ");
 var mic=srv.micOpen?(srv.muted?"مكتوم، ما أحد يسمعك":"مفتوح، اللي في الغرفة يسمعونك"):"مغلق";
-return "أنت في "+srv.room+" على السيرفر الحقيقي، مع ناس حقيقيين.\n"+
-"الموجودون الحين ("+ar(srv.roster.length)+"): "+(names||myName())+".\n"+
-"مايكك: "+mic+".\n"+
+return "أنت في "+srv.room+" على السيرفر الحقيقي، على طاولة وحدة مع البشر والروبوتات.\n"+
+"البشر الموجودون الحين ("+ar(srv.roster.length)+"): "+(names||myName())+".\n"+
+"الروبوتات معكم على نفس الطاولة: "+botListText(srv.bots)+".\n"+
+(srv.mySpec?"أنت متفرج الحين: تسمع وتشوف بس، مايكك مسكّر وما تلعب. اطلع من وضع المتفرج من إدارة الطاولة متى ما بغيت.\n":"مايكك: "+mic+".\n")+
 (srv.roster.length<2?"أنت وحدك الحين. قل لخويك يفتح اللعبة ويختار: الغرف الحقيقية على السيرفر، ثم نفس هذي الغرفة بالضبط، وبيوصلك دخوله هنا على طول.\n":"")+
 (srv.log.length?"آخر الكلام:\n"+srv.log.join("\n"):"لسا ما حد كتب شيئًا في الغرفة. اكتب رسالة في الخانة قبل الخيارات، أو افتح المايك وتكلم.")}
 function srvRenderScene(){if(srv&&srv.onScreen)$("scene").textContent=srvSceneText()}
 function serverRoomsMenu(){
 stopVoiceTalk();
-showScene("الغرف الحقيقية على السيرفر، مع ناس حقيقيين مو روبوتات.\n"+
-"اختر غرفة، وقل لخويك يختار نفس الغرفة بالضبط من رابطه، وبتتقابلون فيها على طول: تتكلمون بالمايك وتتراسلون كتابة، بلا تذكرة وبلا تذكرة رد وبلا نسخ أكواد.\n"+
+showScene("الغرف الحقيقية على السيرفر: بشر حقيقيون وروبوتات معهم على نفس الطاولة، مو طاولة للروبوتات وطاولة للبشر.\n"+
+"اختر غرفة، وقل لخويك يختار نفس الغرفة بالضبط من رابطه، وبتتقابلون فيها على طول: تتكلمون بالمايك وتتراسلون كتابة، والروبوتات قاعدة معكم تتكلم بصوتها وترد على كلامكم. وتقدر تضيف روبوتات وتطردهم أو تخليهم متفرجين، وتدخل أنت وضع المتفرج، كلها من زر إدارة الطاولة داخل الغرفة.\n"+
 "أول دخول ممكن ياخذ ثواني إذا السيرفر كان نايمًا، انتظر ولا تطلع.","الغرف الحقيقية على السيرفر");
 var list=[{label:"غرفة خاصة باسم تتفق عليه أنت وخويك",cls:"good",hint:"اكتب اسمًا واحدًا تدخلون به كلكم، مثل مجلسنا",fn:customServerRoom}];
-ROOMS.forEach(function(r){list.push({label:r.name,hint:r.topic+" — ناس حقيقيون",fn:function(){joinServerRoom(r.name)}})});
+ROOMS.forEach(function(r){list.push({label:r.name,hint:r.topic+" — بشر وروبوتات على نفس الطاولة",fn:function(){joinServerRoom(r.name)}})});
 list.push({label:"رجوع للقائمة الرئيسية",fn:home});
 setChoices(list);
 }
@@ -3885,7 +4107,11 @@ var inp=$("srvRoomName");if(inp)inp.focus();
 function joinServerRoom(room){
 disconnectServer();
 srvLastRoom=room;
-srv={room:room,ws:null,me:"",roster:[],log:[],peers:{},stream:null,micOpen:false,muted:false,joined:false,onScreen:false,leaving:false,connectTimer:null};
+var srvRoomDef=null;ROOMS.forEach(function(r){if(r.name===room)srvRoomDef=r});
+var srvHost=srvRoomDef?srvRoomDef.host:0;
+var srvSecond=srvHost===9?10:9;
+srv={room:room,ws:null,me:"",roster:[],log:[],peers:{},stream:null,micOpen:false,muted:false,joined:false,onScreen:false,leaving:false,connectTimer:null,
+bots:[{i:srvHost,spec:false},{i:srvSecond,spec:false}],mySpec:false,lastRobotAt:0};
 showScene("جاري الاتصال بالسيرفر ودخول "+room+"…\nأول دخول ممكن ياخذ ثواني إذا السيرفر كان نايمًا، انتظر هنا ولا تطلع.","الاتصال بالسيرفر");
 setChoices([{label:"بانتظار الاتصال بالسيرفر…",fn:function(){}},
 {label:"إلغاء والرجوع للغرف الحقيقية",fn:function(){disconnectServer();serverRoomsMenu()}}]);
@@ -3903,7 +4129,7 @@ ws.onclose=function(){if(!srv||srv.ws!==ws||srv.leaving)return;
 clearTimeout(srv.connectTimer);
 if(!srv.joined){srvFail();return}
 srv.joined=false;srvClosePeers();
-announce("انقطع الاتصال بالسيرفر. تقدر ترجع لنفس الغرفة بخيار واحد.");
+announce("انقطع الاتصال بالسيرفر. تقدر ترجع لنفس الغرفة من زر الرجوع لها.");
 srvReconnectScreen()};
 }
 function srvFail(){
@@ -3920,7 +4146,7 @@ setChoices([
 }
 function srvReconnectScreen(){
 showScene("انقطع الاتصال بالسيرفر وأنت في "+srv.room+".\n"+
-"يمكن النت ضعف أو السيرفر نام. ارجع لنفس الغرفة بخيار واحد، وخويك إذا لسا فيها بتلقاه.","انقطع الاتصال");
+"يمكن النت ضعف أو السيرفر نام. ارجع لنفس الغرفة من زر الرجوع لها، وخويك إذا لسا فيها بتلقاه.","انقطع الاتصال");
 setChoices([
 {label:"ارجع لنفس الغرفة: "+srv.room,cls:"primary",fn:function(){joinServerRoom(srv.room)}},
 {label:"رجوع للغرف الحقيقية",fn:function(){disconnectServer();serverRoomsMenu()}},
@@ -3934,8 +4160,9 @@ clearTimeout(srv.connectTimer);
 srv.joined=true;srv.me=m.id||srv.me;srv.roster=Array.isArray(m.peers)?m.peers:[];
 S.roomVisits++;save();SFX.mic();
 srv.log.push("دخلت "+srv.room+" على السيرفر.");
-announce("دخلت "+srv.room+" على السيرفر الحقيقي. الموجودون: "+srv.roster.map(function(r){return r.name}).join("، ")+".");
+announce("دخلت "+srv.room+" على السيرفر الحقيقي. البشر: "+srv.roster.map(function(r){return r.name}).join("، ")+". والروبوتات معكم على نفس الطاولة: "+botListText(srv.bots)+".");
 serverRoomScreen();
+setTimeout(function(){srvRobotGreet(myName())},600);
 if(srv.micOpen)srv.roster.forEach(function(r){if(r.id!==srv.me)srvEnsurePeer(r.id)});
 return}
 if(m.type==="peer_joined"){
@@ -3944,6 +4171,7 @@ var nm=String(m.name||"واحد").slice(0,40);
 srvLog(nm+" دخل الغرفة.");
 announce(nm+" دخل الغرفة الحين.");
 SFX.pop();
+setTimeout(function(){srvRobotGreet(nm)},800);
 if(srv.micOpen&&m.id)srvEnsurePeer(m.id);
 return}
 if(m.type==="peer_left"){
@@ -3957,8 +4185,11 @@ if(m.type==="chat"){
 var who=String(m.name||"واحد").slice(0,40);
 var text=String(m.text||"").slice(0,500);
 if(!text)return;
-if(m.from===srv.me){srvLog("أنت: "+text)}
-else{srvLog(who+": "+text);announce(who+" يقول: "+text);SFX.pop()}
+var robotLine=/^(🤖|👀|🚪)/.test(text);
+if(robotLine)srvLog(text);
+else if(m.from===srv.me){srvLog("أنت: "+text)}
+else{srvLog(who+": "+text);announce(who+" يقول: "+text);SFX.pop();
+srvRobotReply(text,who)}
 return}
 if(m.type==="signal"){srvSignal(m.from,m.data);return}
 }
@@ -3980,12 +4211,19 @@ ROOMS.forEach(function(r){if(r.name===srv.room)roomCat=r.cat});
 setChoices([
 {label:srv.micOpen?(srv.muted?"افتح مايكي، اللي في الغرفة بيسمعونك":"اكتم مايكي"):"افتح المايك وتكلم مع اللي في الغرفة",cls:"primary",
 hint:srv.micOpen?(srv.muted?"مايكك مكتوم الحين":"مايكك مفتوح والكل يسمعك"):"اسمح للمتصفح بالمايك، وبيسمعك كل من في الغرفة",fn:srvToggleMic},
-{label:"ارسل الرسالة المكتوبة",cls:"good",hint:"اكتبها في الخانة قبل الخيارات ثم اضغط هذا",fn:srvSendChat},
+{label:"إدارة الطاولة: أضف روبوتًا مع البشر واطرد وخلي متفرج",cls:"good",
+hint:"الروبوتات معكم على نفس الطاولة، ووضع متفرج لك ولهم",fn:function(){srv.onScreen=false;tableManageMenu("srv")}},
+{label:"نادِ روبوتًا يتكلم الحين",hint:"يرد عليكم بصوته على الطاولة",fn:function(){srv.onScreen=false;callTableRobotMenu("srv")}},
+{label:"ارسل الرسالة المكتوبة",cls:"good",hint:"اكتبها في الخانة قبل الأزرار ثم اضغط هذا",fn:srvSendChat},
 {label:"رسائل جاهزة سريعة",hint:"سلام عليكم، جاهزين نلعب؟ وغيرها",fn:srvPhrasesMenu},
-{label:"من موجود في الغرفة؟",hint:ar(srv.roster.length)+" موجود الحين",fn:function(){
-announce("الموجودون في "+srv.room+": "+srv.roster.map(function(r){return r.name+(r.id===srv.me?"، أنت":"")}).join("، ")+".");
+{label:"من موجود على الطاولة؟",hint:"بشر وروبوتات معًا",fn:function(){
+announce("على طاولة "+srv.room+"، البشر: "+srv.roster.map(function(r){return r.name+(r.id===srv.me?"، أنت"+(srv.mySpec?" المتفرج":""):"")}).join("، ")+". والروبوتات: "+botListText(srv.bots)+".");
 srvRenderScene()}},
-{label:"العب لعبة على طاولة الغرفة",hint:"والغرفة والمايك يبقون شغالين وانت تلعب",fn:function(){
+{label:"العب لعبة على طاولة الغرفة",
+hint:srv.mySpec?"أنت متفرج الحين، اطلع من وضع المتفرج من إدارة الطاولة عشان تلعب":"خصمك روبوت من اللي على الطاولة، والغرفة والمايك يبقون شغالين",
+fn:function(){
+if(srv.mySpec){announce("أنت متفرج الحين، ما تلعب. اطلع من وضع المتفرج من إدارة الطاولة وارجع العب.");
+srv.onScreen=false;tableManageMenu("srv");return}
 srv.onScreen=false;
 startRandom(roomCat,{owner:"me",tableName:"طاولة "+srv.room,back:serverRoomScreen})}},
 noiseIsoChoice(serverRoomScreen),
@@ -4011,6 +4249,8 @@ srvSend({type:"chat",text:p});serverRoomScreen()}}})
 }
 function srvToggleMic(){
 if(!srv||!srv.joined)return;
+if(srv.mySpec){announce("أنت متفرج الحين، مايكك مسكّر. اطلع من وضع المتفرج من إدارة الطاولة وارجع تكلم.");
+srv.onScreen=false;tableManageMenu("srv");return}
 if(srv.micOpen){
 srv.muted=!srv.muted;
 if(srv.stream)srv.stream.getAudioTracks().forEach(function(t){t.enabled=!srv.muted});
@@ -4031,7 +4271,7 @@ announce(srv.roster.length>1?"مايكك مفتوح، اللي في الغرفة
 serverRoomScreen();
 }).catch(function(e){
 announce(micErrorText(e));
-srvLog("تعذر فتح المايك. الدردشة المكتوبة شغالة، وتقدر تحاول مرة ثانية من خيار فتح المايك.");
+srvLog("تعذر فتح المايك. الدردشة المكتوبة شغالة، وتقدر تحاول مرة ثانية من زر فتح المايك.");
 });
 }
 function srvEnsurePeer(id){
@@ -4161,6 +4401,7 @@ var g=gameById(id);return{label:g.name,hint:g.desc+"، تذكرة "+ar(ticketPri
 {label:"رجوع للقائمة الرئيسية",fn:home}]);
 }
 function home(){
+tableState=null;
 stopVoiceTalk();
 endMicSession();
 disconnectServer();
@@ -4168,14 +4409,15 @@ clipGen++;wheelGen++;clearTimeout(clipWatch);
 if(currentClip){try{currentClip.pause()}catch(e){}speaking=false}
 hud();toolbar();
 showScene("أهلًا بك يا "+myName()+" في طاولات وغرف!\n"+
-"إصدار ربط السيرفر الحقيقي: الخيار الأول الحين هو الغرف الحقيقية على السيرفر. اختر غرفة، وقل لخويك يختار نفس الغرفة بالضبط من رابطه، وبتتقابلون فيها على طول: مايك جماعي ودردشة مكتوبة، بلا تذكرة وبلا تذكرة رد وبلا نسخ أكواد.\n"+
-"وغرف الروبوتات باقية مثل ما هي: ستة عشر روبوتًا لكل واحد صوته على المايك، تفتح المايك وتتكلم والروبوتات ترد عليك مباشرة، ومكبر الصوت شغال. والتذكرة باقية بعد: قل للروبوت أبغى أدخل أنا وخويي بنفس التذكرة، فيدخل غرفتك مع الروبوتات.\n"+
-"الألعاب "+ar(CATALOG.length)+" لعبة ووضع، أحدثها كنز القراصنة والمحقق واللغز الكبير، وتقدر تسمع أسماءها كلها من: المزيد، ثم وش الألعاب اللي ضفناها؟\n"+
-"عملاتك: "+ar(S.coins)+"، تذاكرك: "+ar(totalTickets())+"، دعواتك: "+ar(S.invites.length)+".\nاختر برقم أو اضغط الزر:","القائمة الرئيسية");
+"الأزرار بأسمائها الطبيعية بلا ترقيم، مثل ألعاب الطاولات الواقعية: اضغط الزر باسمه وخلاص.\n"+
+"الغرف الحقيقية على السيرفر: اختر غرفة، وقل لخويك يختار نفس الغرفة بالضبط من رابطه، وبتتقابلون فيها على طول بالمايك والدردشة، والروبوتات معكم على نفس الطاولة مع البشر تتكلم بصوتها وترد على كلامكم. مو طاولة للروبوتات وطاولة للبشر: تقدر تضيف روبوتًا مع البشر، وتطرده وتقول له اطلع بره، أو تخليه متفرجًا، وتقدر أنت تدخل وضع المتفرج تسمع وتشوف بس، كلها من زر إدارة الطاولة داخل الغرفة.\n"+
+"وغرف الروبوتات وطاولات اللعب نفس الشيء: روبوتات معك على نفس الطاولة، تضيف وتطرد وتخلي متفرج وتدخل وضع المتفرج. والتذكرة باقية: قل للروبوت أبغى أدخل أنا وخويي بنفس التذكرة، فيدخل غرفتك مع الروبوتات.\n"+
+"الألعاب "+ar(CATALOG.length)+" لعبة ووضع، أحدثها كنز القراصنة والمحقق واللغز الكبير، وتقدر تسمع أسماءها كلها من زر المزيد، ثم زر وش الألعاب اللي ضفناها؟\n"+
+"عملاتك: "+ar(S.coins)+"، تذاكرك: "+ar(totalTickets())+"، دعواتك: "+ar(S.invites.length)+".","القائمة الرئيسية");
 setChoices([
-{label:"الغرف الحقيقية على السيرفر",cls:"primary",hint:"ناس حقيقيون: أنت وخويك نفس الغرفة بالمايك والدردشة، بلا تذكرة رد",fn:serverRoomsMenu},
-{label:"غرف الروبوتات",hint:ar(ROOMS.length)+" غرفة بمايكات وروبوتات ترد عليك بصوتها",fn:roomsMenu},
-{label:"طاولات اللعب",hint:"اضغط اسم الطاولة والمالك يشوف تذكرتك",fn:tablesMenu},
+{label:"الغرف الحقيقية على السيرفر",cls:"primary",hint:"بشر حقيقيون وروبوتات معهم على نفس الطاولة، مايك ودردشة وإدارة طاولة ومتفرج",fn:serverRoomsMenu},
+{label:"غرف الروبوتات",hint:ar(ROOMS.length)+" غرفة، روبوتات معك على نفس الطاولة تتكلم وترد عليك بصوتها",fn:roomsMenu},
+{label:"طاولات اللعب",hint:"اجلس على طاولة مع الروبوتات، تضيف وتطرد وتخلي متفرج",fn:tablesMenu},
 {label:"حلبة الملاكمة",hint:"اختر ملاكمك بالاسم، الحكم يعدّ والجرس يرن، جولتان",fn:function(){startGame(gameById("boxing-0"),{back:home})}},
 {label:"كل الألعاب",hint:ar(CATALOG.length)+" لعبة ووضع، وابحث بالاسم",fn:catalogMenu},
 {label:"عجلة العملات",hint:"مفتوحة طول الوقت ٢٤ ساعة، لفها أي وقت",fn:function(){wheelMenu(home)}},
