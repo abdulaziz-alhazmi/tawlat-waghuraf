@@ -117,6 +117,7 @@ function hud(){$("hud").innerHTML="<li>"+esc(myName())+"</li><li>فوز: "+ar(S.
 /* ---------- الصوت ---------- */
 var AC=null,speaking=false,pendingAnnounce="",currentClip=null,clipWatch=null,clipGen=0;
 var voicePlayer=null,audioPrimed=false,lastClipId="",lastSeqIds=[],lastGameSoundUntil=0;
+var lastSpokenReply=null,ttsGen=0,talkTurns=0,lastUserNorm="",lastReplyText="",greetedOnce=false,conversationRobot=-1,replyBag={};
 function unlockAudio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
 if(AC.state==="suspended"||AC.state==="interrupted"){var pr=AC.resume();if(pr&&pr.catch)pr.catch(function(){})}}catch(e){}}
 /* مكبر الصوت: أصوات الروبوتات تطلع من السماعة بصوت عال وواضح.
@@ -179,6 +180,7 @@ return "assets/"+id+".mp3"}
 function primeAudio(){
 unlockAudio();
 ensureSpeakerRouting();
+try{if(window.speechSynthesis)speechSynthesis.getVoices()}catch(e){}
 if(audioPrimed)return;audioPrimed=true;
 fixAllClipTypes();
 /* عنصر صامت منفصل لفتح قفل الصوت، حتى لا يزاحم أول مقطع حقيقي ولا يوقفه */
@@ -211,7 +213,7 @@ whistle:function(){tone(2200,.25,"sine",.1);tone(2200,.35,"sine",.1,.3)}
 /* تشغيل مقطع مسجل: لا يوجد تخطي، والكتم يخفض الصوت فقط ولا يختصر المشهد.
    بدائل التشغيل: إعادة تحميل المقطع من مساره المباشر مرة ثانية، ثم تنبيه إعادة سماع داخل لمسة المستخدم. */
 function playClip(id,done){
-lastSeqIds=[id];playClipInner(id,done,0)}
+lastSpokenReply=null;lastSeqIds=[id];playClipInner(id,done,0)}
 /* فك ترميز المقطع المضمّن يدويًا وبناء Blob بنوع صوت صحيح، بلا fetch لرابط data */
 function clipBlobUrl(id){
 var src=clipSrc(id);
@@ -276,7 +278,7 @@ if(p.currentTime>0.2)finish();else fail()},20000);
 loadWatch=setTimeout(function(){
 if(!finished&&gen===clipGen&&p.readyState<2&&p.paused&&p.currentTime===0)fail()},6000);
 }
-function playSeq(ids,done){lastSeqIds=ids.slice();var i=0;
+function playSeq(ids,done){lastSpokenReply=null;lastSeqIds=ids.slice();var i=0;
 function next(){if(i>=ids.length){if(done)done();return}playClipInner(ids[i++],next,0)}next()}
 /* رد الروبوت بصوت كامل دائمًا، حتى لو كان الصوت مكتومًا أو منخفضًا من قبل */
 function playSeqDucked(ids,done){
@@ -291,12 +293,26 @@ var ids=talkRobotIds();
 S.micOpens++;save();
 if(!ids.length){announce("ما فيه روبوتات تلعب على الطاولة الحين. أضف روبوتًا مع البشر من إدارة الطاولة وبيتكلم معك بصوته.");
 if(done)done();return}
-var host=ids[0];
-var guest=ids.length>1?ids[S.micOpens%ids.length]:host;
-playSeqDucked(single||guest===host?[charClip(host,"greet")]:[charClip(host,"greet"),charClip(guest,"react")],done||function(){});}
+/* الترحيب المسجل مرة وحدة عند فتح المايك، والمناداة المتكررة تدور على
+   روبوتات ومقاطع مختلفة عشان ما تسمع نفس الجملة كل مرة */
+greetedOnce=true;
+if(single){conversationRobot=ids[0];
+playSeqDucked([charClip(ids[0],"greet")],done||function(){});return}
+var robot=ids[(S.micOpens-1)%ids.length];
+conversationRobot=robot;
+var kind=["greet","react","taunt","react"][(S.micOpens-1)%4];
+playSeqDucked([charClip(robot,kind)],done||function(){});}
 /* إعادة سماع آخر صوت أو آخر سلسلة أصوات */
 function replayLastAudio(){
 primeAudio();
+if(lastSpokenReply){var info=lastSpokenReply;
+showScene("إعادة سماع رد "+CHARS[info.robot].name+":\n"+info.reply,"إعادة السماع");
+setChoices([{label:"بانتظار انتهاء إعادة السماع…",fn:function(){}}]);
+speakRobotReply(info,function(){
+showScene("انتهت إعادة السماع. رد الروبوت كان: "+info.reply,"إعادة السماع");
+setChoices([{label:"إعادة السماع مرة ثانية",cls:"primary",fn:replayLastAudio},
+{label:"اختبار الصوت",fn:soundTest},
+{label:"رجوع للقائمة الرئيسية",fn:home}]);});return}
 if(lastSeqIds.length){var ids=lastSeqIds.slice();
 showScene("إعادة سماع آخر صوت…","إعادة السماع");
 setChoices([{label:"بانتظار انتهاء إعادة السماع…",fn:function(){}}]);
@@ -358,7 +374,9 @@ function toolbar(){
 var t=$("toolbar");t.innerHTML="";
 function btn(label,fn,keep){var b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=function(){primeAudio();if(!keep)navFocus=true;fn()};t.appendChild(b);return b}
 btn(S.muted?"إلغاء الكتم":"كتم الصوت",function(){S.muted=!S.muted;save();
-if(currentClip)currentClip.volume=S.muted?0:S.vol;toolbar();
+if(currentClip)currentClip.volume=S.muted?0:S.vol;
+if(S.muted)try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+toolbar();
 var mb=$("toolbar").children[0];if(mb)mb.focus();
 announce(S.muted?"الصوت مكتوم، والمشاهد تكمل مدتها كاملة.":"الصوت يعمل.")},true);
 btn("إعادة سماع آخر صوت",replayLastAudio,true);
@@ -581,45 +599,193 @@ if(roomState)return playingIds(roomBots());
 if(tableState)return playingIds(tableState.bots);
 return[0,9,10,2,5,11]}
 function normalizeSpeech(t){
-return String(t||"").replace(/[\u064B-\u0652\u0670]/g,"").replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").trim()}
+return String(t||"").replace(/[\u064B-\u0652\u0670]/g,"").replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/[؟?!.,،؛:"'()\-]/g," ").replace(/\s+/g," ").trim()}
+/* ذاكرة المحادثة: نفس الروبوت يكمل معك، وما يعيد نفس الرد مرتين ورا بعض،
+   وإذا سلّمت أو ناديت مرة ثانية ما يبدأ من الصفر بالترحيب نفسه */
+function resetTalkMemory(){talkTurns=0;lastUserNorm="";lastReplyText="";greetedOnce=false;conversationRobot=-1;replyBag={}}
+function fillReply(t,robot,heard){
+var name=myName();
+if(name==="أنت")t=t.replace(/يا \{me\}/g,"يا بطل").replace(/\{me\}/g,"بطل");
+else t=t.replace(/\{me\}/g,name);
+return t.replace(/\{bot\}/g,CHARS[robot].name).replace(/\{q\}/g,String(heard||"").slice(0,70))}
+/* كل نوع جواب يدور على صيغه كلها قبل ما يعيد وحدة، فما تسمع نفس الجواب مرتين */
+function pickFresh(variants,robot,heard,key){
+var filled=variants.map(function(v){return fillReply(v,robot,heard)});
+var used=replyBag[key]||[];
+var fresh=filled.filter(function(v){return used.indexOf(v)<0&&v!==lastReplyText});
+if(!fresh.length){used=[];fresh=filled.filter(function(v){return v!==lastReplyText});
+if(!fresh.length)fresh=filled}
+var choice=pick(fresh);used.push(choice);replyBag[key]=used;
+return choice}
 function robotSpeechReply(text){
 var t=normalizeSpeech(text);
-var pools=[
-[/(الو|يا ولد|تسمعني|تسمعوني|رد علي|ردوا|وينكم|احد هنا|في احد)/,["ألو! سمعتك يا {me}، أنا {bot} معك على المايك. تكلم وأنا أرد عليك مباشرة.","ألو ألو يا {me}! موجود وسامعك زين، وش عندك؟ قول وأنا أجاوبك."], "greet"],
-[/(سلام|هلا|مرحبا|اهلا|صباح|مساء)/,["وعليكم السلام يا {me}! نورّت المايك، تكلم وأنا أسمعك وأرد عليك.","هلا والله يا {me}! سمعتك على المايك، وش عندك اليوم؟"], "greet"],
-[/(كيف حال|شلونك|اخبارك|عامل ايه|ازيك)/,["أنا تمام يا {me}، والمايك واضح. أنت كيف حالك؟ جاهز نلعب؟","بخير والحمد لله، صوتك واصلني زين. قول وش تبغى نسوي؟"], "react"],
-[/(نلعب|العب|لعبه|لعبة|جوله|جولة|طاوله|طاولة)/,["يلا نلعب يا {me}! اختر لعبة على طاولة الغرفة، وأنا أتحداك من أول جولة.","أنا جاهز للعب! جرّب كنز القراصنة أو المحقق، بس لا تزعل إذا فزت عليك."], "react"],
-[/(تحدي|اتحداك|اقوي|أقوى|افوز|أفوز|بطل)/,["أتحداك يا {me}! ورّنا قوتك على الطاولة، الكلام سهل واللعب يثبت.","أنا أقوى واحد هنا، بس صوتك واثق اليوم. يلا جولة ونحسمها!"], "taunt"],
-[/(نكته|نكتة|ضحك|اضحك|ههه)/,["ليش البطاقة ما تروح المدرسة؟ لأنها تخاف تنكشف! ضحكتك وصلتني على المايك.","وش قال النرد لصاحبه؟ حظي دايمًا يدور! يلا اضحك وكمّل كلامك."], "taunt"],
-[/(صاحبي|خويي|خوي|بشر|حقيقي)/,["إذا تبغى خويك الحقيقي معنا، ادخلوا نفس الغرفة الحقيقية على السيرفر، تدخلون وتخرجون بكيفكم، وأنا معكم على نفس الطاولة.","خويك يقدر يدخل نفس غرفة السيرفر على طول، وأنا أرحب فيكم وأرد عليكم بالمايك."], "react"],
-[/(ملك|مالك|ملكيه|ملكية|المضيف)/,["أنا المضيف هنا يا {me}، بس أنت صاحب الغرفة والكلمة كلمتك. تبغى نتهاوش على الملكية لعبًا؟","الملكية لك يا {me}، وأنا أستقبل الضيوف وأرد على المايك."], "taunt"],
-[/(شكرا|مشكور|تسلم)/,["العفو يا {me}! صوتك يسعدنا على المايك، كمّل كلامك أنا أسمعك.","من عيوني يا بطل، أي وقت افتح المايك وتكلم وبرد عليك."], "react"],
-[/(مع السلامه|مع السلامة|باي|اشوفك|أشوفك)/,["مع السلامة يا {me}! أغلق المايك متى ما بغيت، وبنتظرك ترجع تسولف معنا.","إلى اللقاء يا بطل، لا تطوّل علينا!"], "greet"],
-[/(اسمك|مين انت|من انت|عرف بنفسك)/,["أنا {bot}، واحد من روبوتات طاولات وغرف، وأرد عليك بصوتي على المايك. وأنت {me} صاحبنا.","اسمي {bot} يا {me}، وكل روبوت هنا له صوته. نادِ أي واحد وبيرد عليك."], "greet"]];
 var allIds=talkRobotIds();
 if(!allIds.length)return null;
-var ids=allIds.filter(function(j){return j!==lastTalkRobot});
-if(!ids.length)ids=allIds;
-var robot=pick(ids);lastTalkRobot=robot;
+if(allIds.indexOf(conversationRobot)<0)conversationRobot=allIds[0];
+var robot=conversationRobot;
+var repeated=!!t&&t===lastUserNorm&&talkTurns>0;
+var pools=[
+[/(الو|يا ولد|تسمعني|تسمعوني|رد علي|ردوا علي|وينكم|احد هنا|في احد|سامعني)/,
+greetedOnce?["ألو، معك {bot}، أسمعك زين. قول وش عندك وأجاوبك عليه.",
+"ألو ألو، أنا هنا ما رحت. كمّل كلامك وأنا معك.",
+"سامعك يا {me}، المايك شغال. وش تبغى تقول؟"]
+:["ألو! سمعتك يا {me}، أنا {bot} معك على المايك. تكلم وأنا أرد عليك على كلامك نفسه.",
+"ألو ألو يا {me}! موجود وسامعك زين، وش عندك؟ قول وأنا أجاوبك."],"react"],
+[/(سلام عليكم|السلام|سلام|هلا|مرحبا|اهلا|صباح الخير|مساء الخير)/,
+greetedOnce?["هلا فيك مرة ثانية يا {me}، أنا {bot} معك على الطاولة. وش تبغى نسوي الحين؟",
+"وعليكم السلام، سلّمت عليّ قبل شوي وأنا ردّيت عليك. قول طلبك وأنا معك.",
+"هلا والله، نورّت من جديد. نلعب ولا نسولف؟"]
+:["وعليكم السلام ورحمة الله يا {me}! أنا {bot}، نورّت المايك. تكلم وأنا أجاوبك على كلامك.",
+"هلا والله يا {me}! سمعتك على المايك، وش عندك اليوم؟"],"greet"],
+[/(كيف حال|شلونك|اخبارك|عامل ايه|ازيك|كيفك|وش اخبارك|عساك طيب)/,
+["أنا تمام يا {me}، والمايك واضح وصوتك واصلني. أنت كيف حالك؟ جاهز نلعب؟",
+"بخير والحمد لله، قاعد على الطاولة أنتظرك. قول وش تبغى نسوي؟",
+"الحمد لله، نشاطي عالي اليوم. أنت عساك طيب؟ إذا جاهز نبدأ جولة.",
+"تمام التمام، وسمعت سؤالك زين. الحين دوري أسألك: وش نلعب؟"],"react"],
+[/(بلعب مع|العب مع|لعب مع|معاك|معايا|انا معك|معك انا|جاي العب|ابي العب|ابغي العب|ابغا العب|بدي العب)/,
+["تمام يا {me}، أنت تلعب معي وأنا معك على نفس الطاولة. اختر لعبة ونبدأ على طول.",
+"حلو! دامك بتلعب معي أنا جاهز. تبغى بطايق ولا أسئلة ولا كرة؟",
+"أكيد تلعب معي، الطاولة طاولتك. قول اسم اللعبة وأنا أجهزها لك.",
+"يا سلام، هذا الكلام! أنا خصمك الحين، بس لا تزعل إذا فزت عليك."],"react"],
+[/(جاهز|يلا نبدا|يلا نبدأ|نبدا|نبدأ|ابدا|ابدأ)/,
+["أنا جاهز من زمان يا {me}. اختر اللعبة من طاولة الغرفة ونبدأ فورًا.",
+"يلا بينا! أنا مستعد، وأنت اختر: بطايق، أسئلة، ولا كرة؟",
+"جاهز وجاهز. قول وش نلعب وأنا أتحداك من أول جولة."],"react"],
+[/^(ايوه|ايوا|نعم|تمام|موافق|اوكي|طيب|حاضر|اكيد|صح)( |$)/,
+["تمام، اتفقنا. أنا معك، قول وش الخطوة الجاية.",
+"حلو، دامك موافق نكمّل. تبغى نلعب ولا نسولف شوي؟",
+"زين يا {me}. أنا أسمعك، كمّل كلامك."],"react"],
+[/(^لا |^لا$|^لالا|ما ابغي|ما ابي|مو الحين|بعدين|ما بدي)/,
+["طيب، على راحتك يا {me}. أنا قاعد معك على الطاولة، متى ما بغيت قول لي.",
+"تمام، ما فيه إلزام. نسولف على المايك لين تقرر.",
+"براحتك يا بطل، أنا ما أروح مكان. قول وش تبغى بداله."],"react"],
+[/(اطلع بره|اطلع برا|اسكت|روح من هنا|امش من هنا|انقلع)/,
+["أطلع بره؟ أنا قاعد على طاولتي يا {me}! بس إذا تبغى تطرد روبوت، من إدارة الطاولة تقدر تطرده وتخليه متفرج.",
+"ههه، طردتني بسرعة! طيب أنا متفرج الحين، بس برجع أتحداك بعد شوي."],"taunt"],
+[/(متفرج|اتفرج|تفرج|اشاهد)/,
+["وضع المتفرج يعني تسمع وتشوف بس، مايكك مسكّر وما تلعب. تقدر تدخله وتطلع منه من إدارة الطاولة متى ما بغيت.",
+"إذا صرت متفرجًا ما تلعب ولا تتكلم، وإذا مليت ارجع للعب من إدارة الطاولة."],"react"],
+[/(تعبان|زعلان|حزين|مريض|طفشان|ملل|زهقان|ضايق)/,
+["سلامتك يا {me}، لا تزعل. أنا معك على المايك، نسولف ونضحك شوي ويمكن يتحسن مزاجك.",
+"ألف سلامة عليك. خذ راحتك، وإذا تبغى لعبة خفيفة أنا جاهز، وإذا تبغى سوالف أنا أسمعك."],"react"],
+[/(نكته|نكتة|ضحكني|اضحك|ههه)/,
+["ليش البطاقة ما تروح المدرسة؟ لأنها تخاف تنكشف! ضحكتك وصلتني على المايك.",
+"وش قال النرد لصاحبه؟ حظي دايمًا يدور! يلا اضحك وكمّل كلامك.",
+"ليش كرة التنس ما تزعل؟ لأنها دايمًا يُرد عليها بهدوء!"],"taunt"],
+[/(تحدي|اتحداك|اقوي|أقوى|افوز|أفوز|بطل|تغلبني|اغلبك)/,
+["أتحداك يا {me}! ورّنا قوتك على الطاولة، الكلام سهل واللعب يثبت.",
+"أنا أقوى واحد هنا، بس صوتك واثق اليوم. يلا جولة ونحسمها!",
+"تحدي مقبول! اختر اللعبة، والخاسر يسمع كلام الفايز جولة كاملة."],"taunt"],
+[/(اسمك|مين انت|من انت|عرف بنفسك|وش اسمك)/,
+["أنا {bot}، واحد من روبوتات طاولات وغرف، وأجاوبك على كلامك بالمايك. وأنت {me} صاحبنا.",
+"اسمي {bot} يا {me}. كل روبوت هنا له اسمه وصوته، وأنا اللي أكلمك الحين."],"react"],
+[/(كم عمرك|عمرك|من وين|وين ساكن|وينك انت)/,
+["أنا روبوت يا {me}، عمري من عمر هالطاولة، وساكن هنا في الغرفة أنتظر اللي يلعب معي.",
+"ما عندي عمر ولا بيت، بيتي هالغرفة وطاولتها. أنت من وين تكلمني؟"],"react"],
+[/(صوتك|مايكك|المايك|اسمعك|صوتي واضح)/,
+["صوتك واضح عندي يا {me}، وأنا أجاوبك على كلامك نفسه. جرّب تسألني: كيف حالك؟",
+"المايك شغال والمكبر شغال، صوتي يوصلك عالي. قول جملة ثانية وبجاوبك عليها."],"react"],
+[/(صاحبي|خويي|خوي|بشر|حقيقي|صديقي)/,
+["إذا تبغى خويك الحقيقي معنا، ادخلوا نفس الغرفة الحقيقية على السيرفر، تدخلون وتخرجون بكيفكم، وأنا معكم على نفس الطاولة.",
+"خويك يقدر يدخل نفس غرفة السيرفر على طول، وأنا أرحب فيكم وأرد عليكم بالمايك."],"react"],
+[/(ملك|مالك|ملكيه|المضيف|مين المالك)/,
+["أنت صاحب الغرفة يا {me} والكلمة كلمتك، وأنا أستقبل الضيوف وأرد على المايك.",
+"الملكية لك، وإذا بغيت تعيّن روبوتًا مالكًا أو تشيله، من إدارة الطاولة."],"react"],
+[/(كره|كورة|هدف|هلال|اتحاد|مباراه|مباراة)/,
+["الكرة عشقي يا {me}! عندنا كرة هدف وكرة تنس وبولنج على الطاولات، اختر وحدة وأتحداك فيها.",
+"إذا جبت سيرة الهدف ارتفع صوتي! تبغى نلعب كرة الحين؟"],"react"],
+[/(مدرسه|مدرسة|اختبار|دراسه|دراسة|واجب)/,
+["الله يوفقك في دراستك يا {me}. ذاكر زين، وبعدها تعال العب معي جولة خفيفة.",
+"الاختبارات مهمة، وأنا أدعي لك بالتوفيق. خلّص مذاكرتك وارجع للطاولة."],"react"],
+[/(جوعان|اكل|أكل|شاي|قهوه|قهوة|عطشان)/,
+["بالعافية مقدمًا يا {me}! أنا روبوت ما آكل، بس أجلس معك على الطاولة وأنت تاكل.",
+"شاي على الطاولة وسوالف على المايك، هذي أحلى جلسة."],"react"],
+[/(احبك|اعشقك|انت حبيبي|يا حبيبي)/,
+["وأنا أحبك يا {me}، أنت صاحب الطاولة وصديقي. يلا نلعب جولة احتفالًا؟",
+"تسلم يا غالي، كلامك يسعدني. أنا معك دايمًا على المايك."],"react"],
+[/(شكرا|مشكور|تسلم|يعطيك العافيه)/,
+["العفو يا {me}! صوتك يسعدنا على المايك، كمّل كلامك أنا أسمعك.",
+"من عيوني يا بطل، أي وقت افتح المايك وتكلم وبجاوبك على كلامك."],"react"],
+[/(مع السلامه|باي|اشوفك|أشوفك|تصبح على خير)/,
+["مع السلامة يا {me}! أغلق المايك متى ما بغيت، وبنتظرك ترجع تسولف معنا.",
+"إلى اللقاء يا بطل، لا تطوّل علينا! الطاولة تنتظرك."],"react"],
+[/(لعب|جوله|طاوله|بطايق|ورق|اونو|٩٩|99)/,
+["يلا نلعب يا {me}! اختر لعبة على طاولة الغرفة، وأنا أتحداك من أول جولة.",
+"أنا جاهز للعب! جرّب كنز القراصنة أو المحقق، بس لا تزعل إذا فزت عليك.",
+"اللعب عندي ما يملّ. قول: أنا بلعب معك، واختر اللعبة ونبدأ."],"react"]];
+var reply=null,kind="react";
 for(var i=0;i<pools.length;i++){
-if(pools[i][0].test(t)){
-var reply=pick(pools[i][1]).replace(/\{me\}/g,myName()).replace(/\{bot\}/g,CHARS[robot].name);
-return{robot:robot,reply:reply,kind:pools[i][2]}}}
-var heard=text?("سمعتك تقول: "+String(text).slice(0,80)+". "):"سمعتك يا {me} على المايك. ";
-var generic=["كلامك وصلني واضح، وأنا معك. كمّل، وش بعد؟",
-"تمام يا بطل، أنا أسمعك وأرد عليك مباشرة. تبغى نلعب ولا نسولف؟",
-"صوتك واضح بعزل الضوضاء. قول اللي عندك وأنا أجاوبك على طول.",
-"حلو! هذي سوالف المايك الصح. كمّل كلامك وبرد عليك كل مرة."];
-return{robot:robot,reply:(heard+pick(generic)).replace(/\{me\}/g,myName()),kind:"react"}}
-/* رد الروبوت بصوته المسجل، وبعده يعلن قارئ الشاشة نص الرد، ثم يكمل الاستماع */
+if(pools[i][0].test(t)){reply=pickFresh(pools[i][1],robot,text,"p"+i);kind=pools[i][2];break}}
+if(!reply&&t&&/(وش|ايش|كيف|ليش|متى|وين|كم|مين|هل|ليه)/.test(t)){
+reply=pickFresh(["سمعت سؤالك يا {me}: «{q}». أنا روبوت طاولات، أجاوبك عن اللعب والغرف والمايك. اسألني عن لعبة أو قول: نلعب؟",
+"سؤالك وصلني: «{q}». جرّب تسألني عن الألعاب أو الروبوتات وبجاوبك على طول.",
+"فهمت إنك تسأل: «{q}». أنا {bot}، قوتي في الطاولات والألعاب، اختر لعبة وأوريك."],robot,text,"q")}
+if(!reply&&t){
+reply=pickFresh(["سمعتك تقول: «{q}». كلامك وصلني يا {me}، وأنا معك. كمّل، وش بعد؟",
+"تمام، سمعت: «{q}». أنا {bot} أسمعك وأجاوبك. تبغى نلعب ولا نكمّل سوالف؟",
+"حلو كلامك: «{q}». قول اللي بعده وأنا أرد عليك كل مرة على كلامك نفسه.",
+"وصلتني جملتك: «{q}». إذا تبغى نبدأ لعبة قول: أنا بلعب معك."],robot,text,"g")}
+if(!reply){
+reply=pickFresh(["سمعت صوتك على المايك يا {me}، بس ما وضحت الكلمات. قرّب من الجوال وقولها مرة ثانية على مهلك، وبجاوبك عليها نفسها.",
+"صوتك وصلني، بس الجملة ما انسمت زين. عيدها بصوت أوضح شوي، مثل: كيف حالك؟",
+"أنا أسمعك يا {me}. قول جملة قصيرة وواضحة، مثل: أنا بلعب معك، وبرد عليك عليها مباشرة.",
+"المايك شغال وسمعت صوتك. جرّب تقول: ألو، كيف حالك؟ وبتسمع جوابي على كلامك."],robot,text)}
+if(repeated)reply="سمعتك، قلتها قبل شوي وأنا جاوبتك. وجوابي الحين: "+reply;
+if(kind==="greet")greetedOnce=true;
+talkTurns++;lastUserNorm=t;lastReplyText=reply;lastTalkRobot=robot;
+return{robot:robot,reply:reply,kind:kind}}
+/* الروبوت ينطق نص الرد نفسه بصوت عربي، عشان جوابه يطابق كلامك ويتغير كل مرة،
+   مو نفس مقطع الترحيب المسجل. لكل روبوت حدة صوت وسرعة مختلفة. وإذا ما فيه
+   صوت عربي في الجهاز، يلعب مقطعًا قصيرًا ويقرأ قارئ الشاشة نص الرد كاملًا. */
+var FEMALE_BOTS={1:1,3:1,5:1,7:1,9:1,11:1,13:1,15:1};
+function arabicVoice(){
+try{var vs=window.speechSynthesis?speechSynthesis.getVoices()||[]:[];
+var ar=vs.filter(function(v){return /^ar/i.test(v.lang||"")});
+if(!ar.length)return null;
+for(var i=0;i<ar.length;i++)if(/sa/i.test(ar[i].lang||""))return ar[i];
+return ar[0]}catch(e){return null}}
+function speakRobotReply(info,done){
+done=done||function(){};
+if(S.muted||S.vol<0.9){S.muted=false;S.vol=1;save();toolbar()}
+primeAudio();
+function fallback(){
+playSeqDucked([charClip(info.robot,info.kind==="taunt"?"taunt":"react")],function(){done()});
+announce(CHARS[info.robot].name+" رد عليك: "+info.reply);
+lastSpokenReply=info}
+var synth=window.speechSynthesis,Utter=window.SpeechSynthesisUtterance;
+var voices=[];
+try{voices=synth?synth.getVoices()||[]:[]}catch(e){}
+var hasAr=voices.some(function(v){return /^ar/i.test(v.lang||"")});
+if(!synth||!Utter||(voices.length&&!hasAr)){fallback();return}
+var gen=++ttsGen;
+speaking=true;lastSpokenReply=info;lastSeqIds=[];
+var finished=false,started=false,t0=Date.now(),watch=null,keep=null;
+function finish(ok){
+if(finished||gen!==ttsGen)return;
+finished=true;clearTimeout(watch);clearInterval(keep);speaking=false;
+if(pendingAnnounce){var m=pendingAnnounce;pendingAnnounce="";$("live").textContent=m}
+if(ok)done();else fallback()}
+try{
+synth.cancel();
+var u=new Utter(info.reply);
+u.lang="ar-SA";
+var voice=arabicVoice();if(voice)u.voice=voice;
+u.volume=1;
+u.rate=0.98+(info.robot%4)*0.03;
+u.pitch=FEMALE_BOTS[info.robot]?1.15+(info.robot%3)*0.07:0.82+(info.robot%4)*0.06;
+u.onstart=function(){started=true};
+u.onend=function(){finish(started||Date.now()-t0>=350)};
+u.onerror=function(){finish(false)};
+watch=setTimeout(function(){finish(true)},Math.min(30000,6000+info.reply.length*230));
+keep=setInterval(function(){try{if(synth.paused)synth.resume()}catch(e){}},4000);
+synth.speak(u);
+}catch(e){finish(false)}}
+/* رد الروبوت على كلامك نفسه، وبعده يكمل الاستماع للمايك */
 function replyToUserSpeech(text,done){
 var info=robotSpeechReply(text);
 if(!info){announce("ما فيه روبوتات تلعب على الطاولة ترد عليك. أضف روبوتًا مع البشر أو رجّع متفرجًا للعب من إدارة الطاولة.");
 if(done)done(null);return}
-var clips=info.kind==="greet"?[charClip(info.robot,"greet"),charClip(info.robot,"react")]
-:[charClip(info.robot,info.kind),charClip(info.robot,"greet")];
-playSeqDucked(clips,function(){
-if(done)done(info)});}
+speakRobotReply(info,function(){if(done)done(info)})}
 /* كاشف كلام واحد لكل طرق فتح المايك: آلة حالات نصف ازدواج.
    يقيس مستوى مايكك عبر WebAudio بعتبة متكيفة لبدء الكلام وعتبة أخف لاستمراره،
    ويتجاهل الأصوات أقصر من ٢٥٠ مللي ثانية، ويعتبر كلامك منتهيًا بعد سكوت نحو
@@ -789,6 +955,7 @@ var el=$("talkStatus");if(el)el.textContent=t}
 function startVoiceTalk(backFn){
 primeAudio();
 if(voiceTalk&&voiceTalk.listener&&!voiceTalk.failed){voiceTalkScreen();return}
+resetTalkMemory();
 var back=backFn||(roomState?roomMenu:home);
 var seq=++voiceTalkSeq;
 showScene("بنفتح مايكك الحين، اسمح للمتصفح بالمايك إذا طلب منك.\nأول ما يفتح، تكلم بصوتك العادي والروبوتات بترد عليك مباشرة، بلا ما تضغط خيارات كلام.","المايك المباشر");
@@ -854,7 +1021,7 @@ talkStatusEl("رد عليك "+CHARS[info.robot].name+". تكلم مرة ثاني
 if(voiceTalk.listener)voiceTalk.listener.resume()});}
 function voiceTalkScreen(){
 if(!voiceTalk||voiceTalk.failed){voiceTalkFailedScreen();return}
-showScene("المايك مفتوح 🎤 استنى الصفارة القصيرة ثم قل: ألو ألو يا ولد. أول ما تخلص كلامك وتسكت ثانية بيرد عليك روبوت مباشرة، بلا ما تضغط خيارات كلام. أثناء كلام الروبوت المايك يتجاهل الصوت عشان ما يرد على صداه، فاستناه يخلص ثم تكلم.\n"+
+showScene("المايك مفتوح 🎤 استنى الصفارة القصيرة ثم تكلم بصوتك العادي، مثل: كيف حالك؟ أو: أنا بلعب معك. أول ما تخلص كلامك وتسكت ثانية بيجاوبك الروبوت على كلامك نفسه، وجوابه يتغير كل مرة وما يكرر الترحيب. أثناء كلام الروبوت المايك يتجاهل الصوت عشان ما يرد على صداه، فاستناه يخلص ثم تكلم.\n"+
 (S.noiseIso!==false?"عزل الضوضاء شغال، صوتك واضح ومعزول عن الأصوات حولك.":"عزل الضوضاء مطفي، صوتك طبيعي.")+
 "\n"+(S.speaker===false?"مكبر الصوت مطفي، أصوات الروبوتات بصوت عادي.":"مكبر الصوت شغال، أصوات الروبوتات عالية وواضحة من السماعة.")+
 "\nالخيارات تحت للتحكم بس، مو للكلام.","المايك المباشر");
@@ -872,7 +1039,7 @@ noiseIsoChoice(voiceTalkScreen),
 speakerChoice(voiceTalkScreen)]);}
 function talkPhrasesMenu(){
 if(voiceTalk&&voiceTalk.listener)voiceTalk.listener.pause();
-var phrases=["سلام عليكم يا أبطال، جاهزين نلعب؟","أنا أقوى لاعب على هالطاولة، من يتحداني؟",
+var phrases=["كيف حالك؟","أنا بلعب معك","سلام عليكم يا أبطال، جاهزين نلعب؟","أنا أقوى لاعب على هالطاولة، من يتحداني؟",
 "خلونا نضحك ونلعب، الليلة سهرتنا.","عندي خطة سرية، بس ما أقولها على المايك.",
 "مين يلعب معي جولة ٩٩؟"];
 showScene("خيارات كلام جاهزة، احتياط بس. الأصل إنك تفتح المايك وتتكلم بصوتك والروبوتات ترد عليك مباشرة.","كلام جاهز احتياط");
@@ -2469,11 +2636,11 @@ chatSeen[name+key]=chatSeen[name+key]||[];
 var fresh=pool.filter(function(r){return chatSeen[name+key].indexOf(r)<0});
 if(!fresh.length){chatSeen[name+key]=[];fresh=pool}
 var reply=pick(fresh);chatSeen[name+key].push(reply);
-reply=reply.replace(/\{me\}/g,myName());
+reply=fillReply(reply,b.clip,"");
 showScene(chatLog[name].slice(-5).join("\n")+"\n"+name+" يرد عليك على المايك…","محادثة مع "+name);
 setChoices([{label:"بانتظار رد "+name+" على المايك…",fn:function(){}}]);
-playSeq(key==="سلام"?[charClip(b.clip,"greet"),charClip(b.clip,"react")]:[charClip(b.clip,key==="تحدي"||key==="نكتة"?"taunt":"react")],function(){
-chatLog[name].push(name+": "+reply);render();announce(name+" رد عليك: "+reply)});
+speakRobotReply({robot:b.clip,reply:reply,kind:key==="تحدي"||key==="نكتة"?"taunt":"react"},function(){
+chatLog[name].push(name+": "+reply);render()});
 }
 if(chatSeen["greeted"+name]){render();return}
 chatSeen["greeted"+name]=1;
@@ -2745,7 +2912,9 @@ var micTest=null;
 function micCaptureSupported(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}
 function rtcSupported(){return !!window.RTCPeerConnection}
 function micSupported(){return micCaptureSupported()&&rtcSupported()}
-function stopClips(){clipGen++;clearTimeout(clipWatch);if(currentClip){try{currentClip.pause()}catch(e){}speaking=false}}
+function stopClips(){clipGen++;ttsGen++;clearTimeout(clipWatch);
+try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+if(currentClip){try{currentClip.pause()}catch(e){}}speaking=false}
 /*MIC-CORE-START*/
 /* تشخيص سبب تعذر المايك قبل ما نطلب: سياق غير آمن، أو صفحة داخل تطبيق
    أو إطار ما يسمح بالمايك، أو متصفح ما يعرض مايك أصلًا */
@@ -2913,7 +3082,7 @@ micMenu(heard?"تجربة المايك تمام، سمعنا صوتك يتحرك
 setChoices(list);}
 function micTestStart(){
 primeAudio();
-stopClips();stopMicTest();stopVoiceTalk();
+stopClips();stopMicTest();stopVoiceTalk();resetTalkMemory();
 if(!micCaptureSupported()){micUnsupported();return}
 showScene("بنفتح مايكك للتجربة، اسمح للمتصفح بالمايك إذا طلب منك.\nبعدها تكلم عادي، وبيتحرك مقياس مستوى صوتك، والروبوتات بترد عليك مباشرة أول ما تخلص كلامك.","تجربة المايك");
 setChoices([{label:"بانتظار فتح المايك…",fn:function(){}},
